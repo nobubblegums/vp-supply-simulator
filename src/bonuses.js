@@ -43,6 +43,7 @@ function capitalIndex(s){const i=s.cities.findIndex(c=>!c.puppet);return i<0?(s.
 const BARRACKS_LINE=new Set(['barracks','armory','academy']);
 function finisherActive(r,g,p,s){return !!(r?.policyBoosts&&g&&p&&s.turn>=finisherTurn(r,g,p.preset));}
 function scenarioBonus(b,r,g,p,s){
+ if(r?.navalSplit&&b.scope==='coastal')return {...b,flat:0,naval:r.navalBuilding};
  if(!r?.policyBoosts)return b;
  if(b.id==='guardhouse')return {...b,rate:r.guardhouseRate};
  if(p?.preset==='Authority'&&finisherActive(r,g,p,s)&&BARRACKS_LINE.has(b.replaces||b.id))return {...b,flat:(b.flat||0)+r.authorityFinisherFlat};
@@ -52,17 +53,17 @@ function resolveBonuses(s,r,g,p){
  const active=new Set((s.bonuses||[]).filter(id=>Object.hasOwn(BONUS_CATALOG,id)));
  // A replacement may be checked together with its generic building; count only the replacement.
  const replaced=new Set([...active].map(id=>BONUS_CATALOG[id].replaces).filter(Boolean));
- const cap=capitalIndex(s),cities=s.cities.map(()=>({flat:0,rate:0})),details=[];
+ const cap=capitalIndex(s),cities=s.cities.map(()=>({flat:0,rate:0,naval:0})),details=[];
  let policyFlat=0,policyPop=0;
  for(const id of active){
   const b=scenarioBonus(BONUS_CATALOG[id],r,g,p,s);if(replaced.has(id))continue;
   if(b.scope==='policy'){policyFlat+=b.flat||0;policyPop+=b.rate||0;details.push({id,count:1,flat:b.flat||0,rate:b.rate||0});continue;}
-  let count=0,flat=0,pop=0;
+  let count=0,flat=0,pop=0,naval=0;
   for(let i=0;i<s.cities.length;i++){
    const c=s.cities[i];if(b.scope==='capital'&&i!==cap||b.scope==='coastal'&&!c.coastal)continue;
-   cities[i].flat+=b.flat||0;cities[i].rate+=b.rate||0;count++;flat+=b.flat||0;pop+=c.pop*(b.rate||0)/100;
+   cities[i].flat+=b.flat||0;cities[i].rate+=b.rate||0;cities[i].naval+=b.naval||0;count++;flat+=b.flat||0;naval+=b.naval||0;pop+=c.pop*(b.rate||0)/100;
   }
-  details.push({id,count,flat,pop});
+  details.push({id,count,flat,pop,naval});
  }
  const finished=finisherActive(r,g,p,s);
  let progressFlat=0;

@@ -29,7 +29,22 @@ function validatePolicyRules(r){
  return q;
 }
 function finisherTurn(r,g,preset){return Math.round((r[preset.toLowerCase()+'FinisherTurn']??105)*g.turns/400);}
-const DEFAULT_RULES = {totalTechs:82,baseEraReduction:100,flatTechMultiplier:100,popTechMultiplier:100,cityPenalty:5,puppetPercent:30,wearinessCap:34,basePerCity:1,basePopRate:20,aiPerCity:1,aiPopRate:20,baseOffset:0,techStartEra:0,cityPenaltyMode:0,popCityPenaltyBps:0,countAllCities:0,popCityExemptCount:0,...DEFAULT_POLICY_RULES};
+// Naval separation is independent of the policy overlay and core land coefficients.
+const NAVAL_FIELDS=[
+ ['navalBase','Starting naval supply',0,100],
+ ['navalCity','Naval supply per coastal city',0,50],
+ ['navalBuilding','Naval supply per coastal building',0,50],
+ ['gpLandPercent','Great Person supply allocated to land (%)',0,100]
+];
+const DEFAULT_NAVAL_RULES={navalSplit:0,navalBase:2,navalCity:1,navalBuilding:1,gpLandPercent:60};
+function navalRules(r){return Object.fromEntries(Object.keys(DEFAULT_NAVAL_RULES).map(k=>[k,r?.[k]??DEFAULT_NAVAL_RULES[k]]));}
+function validateNavalRules(r){
+ const q=navalRules(r);
+ if(![0,1].includes(q.navalSplit))throw Error('Invalid naval split toggle.');
+ for(const [k,,min,max] of NAVAL_FIELDS)if(!Number.isInteger(q[k])||q[k]<min||q[k]>max)throw Error('Invalid naval coefficient: '+k);
+ return q;
+}
+const DEFAULT_RULES = {totalTechs:82,baseEraReduction:100,flatTechMultiplier:100,popTechMultiplier:100,cityPenalty:5,puppetPercent:30,wearinessCap:34,basePerCity:1,basePopRate:20,aiPerCity:1,aiPopRate:20,baseOffset:0,techStartEra:0,cityPenaltyMode:0,popCityPenaltyBps:0,countAllCities:0,popCityExemptCount:0,...DEFAULT_POLICY_RULES,...DEFAULT_NAVAL_RULES};
 // Drop obsolete non-supply settings during import (also for scenario rules).
 function stripLegacyRuleFields(r){
  for(const k of ['wearinessCost','productionPerUnit','growthPerUnit','productionCap','growthCap'])delete r[k];

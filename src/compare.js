@@ -9,7 +9,9 @@ function renderScenarios(){
  $('scenario-meta').innerHTML='<label class="field"><span>Scenario name</span><input id="scenario-name" maxlength="100" value="'+esc(s.name)+'" '+disabled+'></label><label class="field"><span>Specification / assumptions</span><textarea id="scenario-description" maxlength="3000" '+disabled+'>'+esc(s.description)+'</textarea></label><label class="field"><span>Proposal URL (optional)</span><input id="scenario-url" maxlength="1000" value="'+esc(s.url)+'" '+disabled+'></label><p class="small muted">Edit coefficients in the within-scenario rules panel.</p>';
  $('policy-boosts').checked=!!s.rules.policyBoosts;
  $('policy-fields').innerHTML=POLICY_FIELDS.map(([k,l,min,max])=>number(l,s.rules[k],min,max,'data-policy-rule="'+k+'" '+(s.rules.policyBoosts?'':'disabled'))).join('');
- $('reference-note').textContent=state.scenarios[0].rules.policyBoosts?'Policy boosts are enabled on the reference. Comparisons now use Current VP + policy boosts as the reference.':'Base VP coefficients remain protected. Policy boosts are an optional overlay on every scenario.';
+ $('naval-split').checked=!!s.rules.navalSplit;
+ $('naval-fields').innerHTML=NAVAL_FIELDS.map(([k,l,min,max])=>number(l,s.rules[k],min,max,'data-naval-rule="'+k+'" '+(s.rules.navalSplit?'':'disabled'))).join('');
+ $('reference-note').textContent=state.scenarios[0].rules.policyBoosts||state.scenarios[0].rules.navalSplit?'Comparisons use '+scenarioLabel(state.scenarios[0])+' as the reference.':'Base VP coefficients remain protected. Policy boosts and naval separation are independent optional overlays.';
  $('within-view').hidden=view!=='within';$('comparison-view').hidden=view!=='compare';
  $('view-within').classList.toggle('primary',view==='within');$('view-compare').classList.toggle('primary',view==='compare');
 }
@@ -23,6 +25,7 @@ function newScenario(duplicate){
 function comparisonData(){return state.scenarios.map(s=>({s,players:state.players.map(p=>Array.from({length:state.game.turns+1},(_,t)=>scenarioResult(state,s,p,t)))}));}
 function renderComparison(){
  const data=comparisonData(),baseline=data[0],turns=state.game.turns;
+ $('compare-split-note').textContent=['landTotal','navalTotal'].includes(compareMetric)?'Only scenarios with naval separation have defined land/naval pools. Difference and percent modes require a split reference; use Absolute to compare otherwise.':'Combined supply is the sum of separate pools when naval separation is enabled.';
  const values=data.map(x=>x.players.map((a,i)=>a.map((v,t)=>relativeValue(v[compareMetric],baseline.players[i][t][compareMetric],compareMode))));
  let lo=0,hi=0;for(const a of values)for(const b of a)for(const v of b)if(v!==null){lo=Math.min(lo,v);hi=Math.max(hi,v);}
  const step=Math.max(1,Math.ceil((hi-lo)/25)*5),min=Math.floor(lo/step)*step,max=Math.max(min+step,Math.ceil(hi/step)*step);
@@ -38,7 +41,7 @@ function renderComparison(){
   return '<article class="comparison-chart"><b>'+esc(p.name)+'</b><svg data-compare-player="'+p.id+'" viewBox="0 0 '+w+' '+h+'" role="img" aria-label="Scenario comparison for '+esc(p.name)+'">'+svg+'</svg></article>';
  }).join('');
  const reports=data.map(x=>scenarioReport(x.players));
- $('scenario-report').innerHTML='<table><thead><tr><th>Scenario</th><th>Mean supply</th><th>Δ mean</th><th>Endgame mean</th><th>Peak</th><th>Endgame gap</th><th>Mean war loss</th></tr></thead><tbody>'+data.map(({s},j)=>{const r=reports[j];return '<tr><td>'+esc(scenarioLabel(s))+'</td><td>'+formatNum(r.mean)+'</td><td>'+signed(r.mean-reports[0].mean,1)+'</td><td>'+formatNum(r.end)+'</td><td>'+r.peak+'</td><td>'+r.gap+'</td><td>'+formatNum(r.warLoss)+'</td></tr>';}).join('')+'</tbody></table>';
+ $('scenario-report').innerHTML='<table><thead><tr><th>Scenario</th><th>Mean supply</th><th>Δ mean</th><th>Endgame mean</th><th>Endgame land</th><th>Endgame naval</th><th>Peak</th><th>Endgame gap</th><th>Mean war loss</th></tr></thead><tbody>'+data.map(({s},j)=>{const r=reports[j];return '<tr><td>'+esc(scenarioLabel(s))+'</td><td>'+formatNum(r.mean)+'</td><td>'+signed(r.mean-reports[0].mean,1)+'</td><td>' +formatNum(r.end)+'</td><td>'+formatNum(r.endLand)+'</td><td>'+formatNum(r.endNaval)+'</td><td>'+r.peak+'</td><td>'+r.gap+'</td><td>'+formatNum(r.warLoss)+'</td></tr>';}).join('')+'</tbody></table>';
  if(!data.some(x=>x.s.id===matrixId))matrixId=data[1]?.s.id??1;
  $('matrix-scenario').innerHTML=data.map(({s})=>option(s.id,scenarioLabel(s),matrixId)).join('');
  const j=data.findIndex(x=>x.s.id===matrixId),groups=ERAS.map((_,e)=>Array.from({length:turns+1},(_,t)=>t).filter(t=>gameEra(state.game,t)===e));
@@ -49,11 +52,12 @@ function renderComparison(){
 }
 function exportReport(){
  const data=comparisonData(),quote=x=>'"'+String(x).replace(/"/g,'""')+'"';
- const out=[['scenario','player','turn','global era','supply','reference supply','difference','tech supply lost','war weariness supply lost','city-derived supply per city'].join(',')];
- for(const d of data)for(let i=0;i<state.players.length;i++)d.players[i].forEach((a,t)=>out.push([quote(scenarioLabel(d.s)),quote(state.players[i].name),t,ERAS[gameEra(state.game,t)],a.total,data[0].players[i][t].total,a.total-data[0].players[i][t].total,a.techReduction,a.beforeWar-a.total,a.citySupplyPerCity].join(',')));
+ const out=[['scenario','player','turn','global era','supply','reference supply','difference','tech supply lost','war weariness supply lost','city-derived supply per city','land supply','naval supply','naval base','naval coastal cities','naval buildings','land GP supply','naval GP supply'].join(',')];
+ for(const d of data)for(let i=0;i<state.players.length;i++)d.players[i].forEach((a,t)=>out.push([quote(scenarioLabel(d.s)),quote(state.players[i].name),t,ERAS[gameEra(state.game,t)],a.total,data[0].players[i][t].total,a.total-data[0].players[i][t].total,a.techReduction,a.beforeWar-a.total,a.citySupplyPerCity,a.landTotal,a.navalTotal,a.split?a.navalBase:null,a.split?a.navalCities:null,a.split?a.navalBuildings:null,a.split?a.gpLand:null,a.split?a.gpNaval:null].join(',')));
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out.join('\n')],{type:'text/csv'}));a.download='vp-supply-comparison.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
 function initComparison(){
+ $('naval-split').addEventListener('change',e=>{currentScenario(state).rules.navalSplit=e.target.checked?1:0;refresh();});
  $('policy-boosts').addEventListener('change',e=>{currentScenario(state).rules.policyBoosts=e.target.checked?1:0;refresh();});
  $('view-within').addEventListener('click',()=>{view='within';render();});
  $('view-compare').addEventListener('click',()=>{view='compare';render();});

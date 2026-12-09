@@ -17,6 +17,17 @@ with sync_playwright() as pw:
     page.locator('#policy-boosts').check()
     assert 'Current VP + policy boosts' in page.locator('[data-scenario="1"]').inner_text()
     page.locator('#policy-boosts').uncheck()
+    page.locator('#naval-split').check()
+    assert 'Land supply' in page.locator('#kpis').inner_text()
+    assert 'Naval supply' in page.locator('#kpis').inner_text()
+    page.locator('#metric').select_option('navalTotal')
+    assert page.locator('#chart path').count()==3
+    page.get_by_text('Naval supply coefficients',exact=True).click()
+    page.locator('[data-naval-rule="navalBase"]').fill('4')
+    page.locator('[data-naval-rule="navalBase"]').press('Tab')
+    assert page.locator('[data-naval-rule="navalBase"]').input_value()=='4'
+    page.locator('#naval-split').uncheck()
+    assert page.locator('#metric').input_value()=='total'
     page.locator('[data-scenario="3"]').click()
     assert page.locator('#policy-boosts').is_checked()
     page.get_by_text('Policy boost coefficients and finisher timing',exact=True).click()

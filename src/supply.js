@@ -34,18 +34,28 @@ function supply(r,g,p,s,globalEra){
  }
  const flatGross=Math.max(0,div(flat100,100)),flat=Math.max(0,div(div(flat100,100)*100,flatDiv));
  const popGross=Math.max(0,div(pop100,100)),popAfterCity=Math.max(0,div(popAfterCity100,100)),population=Math.max(0,div(div(popAfterCity100*100,popDiv),100));
- const subtotal=base+flat+population+s.gp;
+ const split=!!r.navalSplit;
+ // Allocate the accumulated GP supply once, conservatively: no supply is lost to rounding.
+ const gpNaval=split?Math.round(s.gp*(100-r.gpLandPercent)/100):0,gpLand=s.gp-gpNaval;
+ const coastalCount=s.cities.filter(c=>c.coastal).length;
+ const navalBase=split?r.navalBase:0,navalCities=split?coastalCount*r.navalCity:0;
+ const navalBuildings=split?named.cities.reduce((v,c)=>v+c.naval,0):0;
+ const naval=navalBase+navalCities+navalBuildings+gpNaval;
+ const subtotal=base+flat+population+gpLand;
  const cityDiv=r.cityPenaltyMode===1?100:100+Math.max(0,effective*r.cityPenalty),afterCity=div(subtotal*100,cityDiv);
  const difficultyPct=100+p.handicapPct+p.handicapEraPct*globalEra;
- const beforeWar=Math.max(0,div(afterCity*difficultyPct,100));
+ const landBeforeWar=Math.max(0,div(afterCity*difficultyPct,100));
  const weariness=div(clamp(s.weariness,0,100)*clamp(r.wearinessCap,0,100),100);
- const total=Math.max(0,div(beforeWar*(100-weariness),100));
+ const land=Math.max(0,div(landBeforeWar*(100-weariness),100));
+ // Naval rules are deliberately additive for this first proposal; no land modifiers leak into them.
+ const beforeWar=landBeforeWar+naval,total=land+naval;
  // Counterfactuals use identical empire-wide modifiers and integer rounding.
  const finalFor=value=>Math.max(0,div(Math.max(0,div(div(value*100,cityDiv)*difficultyPct,100))*(100-weariness),100));
- const techReduction=finalFor(base+flatGross+popAfterCity+s.gp)-total;
+ const techReduction=finalFor(base+flatGross+popAfterCity+gpLand)-land;
  // The handicap +1 per city (hCity) is already in flat; only empire-wide sources are excluded.
  const nonCityFlat=Math.max(0,div(s.policyFlat*100,flatDiv));
- const cityDerived=total-finalFor(base+nonCityFlat+s.gp);
+ const landCityDerived=land-finalFor(base+nonCityFlat+gpLand);
+ const cityDerived=landCityDerived+navalCities+navalBuildings;
  const citySupplyPerCity=s.cities.length?cityDerived/s.cities.length:0;
- return {named,tech,techForPenalty,flatDiv,popDiv,baseGross,base,flatGross,flat,popGross,popAfterCity,penalizedCities,populationPenaltyBps,population,flatParts,popParts,subtotal,effective,cityDiv,afterCity,difficultyPct,beforeWar,weariness,total,techReduction,cityDerived,citySupplyPerCity,pop:s.cities.reduce((a,c)=>a+c.pop,0),hBase,hCity,hPop};
+ return {named,split,landTotal:split?land:null,navalTotal:split?naval:null,landBeforeWar,gpLand,gpNaval,navalBase,navalCities,navalBuildings,coastalCount,landCityDerived,tech,techForPenalty,flatDiv,popDiv,baseGross,base,flatGross,flat,popGross,popAfterCity,penalizedCities,populationPenaltyBps,population,flatParts,popParts,subtotal,effective,cityDiv,afterCity,difficultyPct,beforeWar,weariness,total,techReduction,cityDerived,citySupplyPerCity,pop:s.cities.reduce((a,c)=>a+c.pop,0),hBase,hCity,hPop};
 }
