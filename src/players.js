@@ -1,9 +1,9 @@
 /* Synthetic trajectories; independently editable player objects, not a Civ AI simulation. */
 const copy=x=>JSON.parse(JSON.stringify(x));
 const PRESETS_V041={
- Tradition:{counts:[1,3,4,4,5,5,5,5,5],pops:[3,17,37,61,100,135,170,205,225],tech:[1,10,22,34,46,58,70,78,82],units:[2,8,12,16,20,25,30,35,38]},
- Progress:{counts:[1,4,7,9,10,11,12,12,12],pops:[3,18,42,72,100,143,184,228,252],tech:[1,11,23,35,47,59,71,79,82],units:[2,9,15,21,26,32,38,44,48]},
- Authority:{counts:[1,4,6,9,12,14,15,16,16],pops:[3,16,36,63,96,126,165,208,235],tech:[1,9,20,31,43,55,67,76,82],units:[2,12,18,25,32,39,45,51,55]}
+ Tradition:{counts:[1,3,4,4,5,5,5,5,5],pops:[3,17,37,61,100,135,170,205,225],tech:[1,10,22,34,46,58,70,78,82]},
+ Progress:{counts:[1,4,7,9,10,11,12,12,12],pops:[3,18,42,72,100,143,184,228,252],tech:[1,11,23,35,47,59,71,79,82]},
+ Authority:{counts:[1,4,6,9,12,14,15,16,16],pops:[3,16,36,63,96,126,165,208,235],tech:[1,9,20,31,43,55,67,76,82]}
 };
 // Provisional 400-turn city-count targets, with individual acquisitions staggered within eras.
 const FOUNDING_TURNS={
@@ -14,7 +14,7 @@ const FOUNDING_TURNS={
 const PRESETS=Object.fromEntries(Object.entries(PRESETS_V041).map(([name,data])=>[name,{...data,counts:START_TURNS.map(t=>FOUNDING_TURNS[name].filter(v=>v<=t).length)}]));
 const evenGpSupply=v=>Math.floor(v/2)*2;
 const PLAYER_FIELDS=[['traitBase','Trait base supply'],['traitCity','Trait flat per city'],['traitPop','Trait population rate (%)'],['traitPuppet','Trait puppet modifier (pp)'],['handicapBase','Extra handicap base'],['handicapCity','Extra handicap per city'],['handicapPop','Extra handicap population rate (pp)'],['handicapEraFlat','Handicap flat per global era'],['handicapPct','Handicap final modifier (pp)'],['handicapEraPct','Handicap modifier per global era (pp)']];
-const SNAP_FIELDS=[['tech','Technologies known',0,500],['era','Player era',0,7],['policyFlat','Other global flat supply (manual)',-100,200],['policyPop','Other global population rate (pp, manual)',-100,200],['globalFlat','Other global flat per city (manual)',-100,200],['globalPop','Other global population rate (pp, manual)',-100,200],['puppetChange','Other puppet modifier (pp)',-100,200],['gp','Accumulated GP supply (2 per Great Person)',0,200],['units','Military units',0,1000],['free','Supply-free units',0,1000],['weariness','Highest war weariness (%)',0,100]];
+const SNAP_FIELDS=[['tech','Technologies known',0,500],['era','Player era',0,7],['policyFlat','Other global flat supply (manual)',-100,200],['policyPop','Other global population rate (pp, manual)',-100,200],['globalFlat','Other global flat per city (manual)',-100,200],['globalPop','Other global population rate (pp, manual)',-100,200],['puppetChange','Other puppet modifier (pp)',-100,200],['gp','Accumulated GP supply (2 per Great Person)',0,200],['weariness','Highest war weariness (%)',0,100]];
 function makePlayer(preset,id,game,rules,legacy=false,schedule='current'){
  const p={id,name:preset,preset,color:COLORS[(id-1)%COLORS.length],ai:false,difficulty:-1,points:[]};
  PLAYER_FIELDS.forEach(([k])=>p[k]=0);
@@ -33,7 +33,7 @@ function makePlayer(preset,id,game,rules,legacy=false,schedule='current'){
    const flat=(i>=1&&age>=0?1:0)+(i>=3&&age>=1?1:0)+(i>=5&&age>=1?1:0)+(coast&&i>=1?1:0)+(coast&&i>=3&&age>=1?1:0)+(coast&&i>=5&&age>=1?1:0)+(j%2===0&&i>=3&&age>=1?1:0)+(j===0&&i>=3?3:0);
    cities.push({id:j+1,name:j===0?'Capital':`City ${j+1}`,pop:Math.max(1,cp),flat:legacy?flat:0,rate:0,...(legacy?{}:{coastal:coast}),puppet:preset==='Authority'&&i>=3&&j>=n-2,ignore:false});
   }
-  p.points.push({turn:Math.round(START_TURNS[i]/400*game.turns),era:Math.max(game.startEra,Math.min(i,7)),tech:Math.max(0,Math.round(data.tech[i]/82*rules.totalTechs)),policyFlat:legacy&&preset==='Authority'&&i>=2?5:0,policyPop:0,globalFlat:0,globalPop:0,puppetChange:0,gp:current?evenGpSupply(Math.max(0,i-2)*(preset==='Authority'?2:1)):Math.max(0,i-2)*(preset==='Authority'?2:1),units:data.units[i],free:0,weariness:preset==='Authority'?[0,5,20,35,0,45,10,25,0][i]:0,cities,...(legacy?{}:{bonuses:schedule==='v03'?v03PresetBonuses(preset,i):presetBonuses(preset,Math.max(game.startEra,Math.min(i,7)),false,false,schedule)})});
+  p.points.push({turn:Math.round(START_TURNS[i]/400*game.turns),era:Math.max(game.startEra,Math.min(i,7)),tech:Math.max(0,Math.round(data.tech[i]/82*rules.totalTechs)),policyFlat:legacy&&preset==='Authority'&&i>=2?5:0,policyPop:0,globalFlat:0,globalPop:0,puppetChange:0,gp:current?evenGpSupply(Math.max(0,i-2)*(preset==='Authority'?2:1)):Math.max(0,i-2)*(preset==='Authority'?2:1),weariness:preset==='Authority'?[0,5,20,35,0,45,10,25,0][i]:0,cities,...(legacy?{}:{bonuses:schedule==='v03'?v03PresetBonuses(preset,i):presetBonuses(preset,Math.max(game.startEra,Math.min(i,7)),false,false,schedule)})});
  }
  if(current){
   // Keep the existing era population, tech and other state anchors; add only city acquisition
@@ -87,9 +87,9 @@ function snapshot(p,t){
  if(a.turn===b.turn||t<=a.turn)return {...copy(a),turn:t};
  const f=(t-a.turn)/(b.turn-a.turn), mix=(x,y)=>Math.round(x+(y-x)*f);
  const s=copy(a);s.turn=t;
- for(const key of ['tech','units','weariness'])s[key]=mix(a[key],b[key]);
+ for(const key of ['tech','weariness'])s[key]=mix(a[key],b[key]);
  s.cities=s.cities.map(c=>{const next=b.cities.find(x=>x.id===c.id);return next?{...c,pop:mix(c.pop,next.pop)}:c;});
- s.free=Math.min(s.free,s.units);return s;
+ return s;
 }
 function gameEra(g,t){return g.eraPoints.reduce((e,x)=>x.turn<=t?x.era:e,g.startEra);}
 function initialState(){const x=defaults();return {...x,players:Object.keys(PRESETS).map((k,i)=>makePlayer(k,i+1,x.game,x.rules)),nextId:4,customPresets:[]};}

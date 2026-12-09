@@ -93,6 +93,8 @@ function migrateBonusPlayers(x){
  // Edited/imported legacy projects retain every manual amount; no guessing or double counting.
  const canonical=o=>Array.isArray(o)?o.map(canonical):o&&typeof o==='object'?Object.fromEntries(Object.keys(o).sort().map(k=>[k,canonical(o[k])])):o;
  for(const p of x.players){
+  // These fields no longer participate in simulation, including imported templates.
+  for(const s of p.points){delete s.units;delete s.free;}
   if(p.points.every(s=>Array.isArray(s.bonuses))){
    // Update only stock v0.3/v0.4/v0.4.1 timelines. Edited named schedules remain untouched.
    const original=JSON.stringify(canonical(p.points));

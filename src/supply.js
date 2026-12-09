@@ -16,7 +16,8 @@ function supply(r,g,p,s,globalEra){
  const baseRaw=hBase+g.startEra+p.traitBase+p.handicapEraFlat*globalEra;
  const baseGross=Math.max(0,baseRaw),base=Math.max(0,baseRaw-div(s.era*r.baseEraReduction,100));
  const effective=s.cities.length?Math.max(1,s.cities.length-s.cities.filter(c=>c.puppet).length-s.cities.filter(c=>c.ignore).length):0;
- const populationPenaltyBps=r.cityPenaltyMode===1?(r.countAllCities?s.cities.length:effective)*r.popCityPenaltyBps:0;
+ const penalizedCities=Math.max(0,(r.countAllCities?s.cities.length:effective)-(r.popCityExemptCount||0));
+ const populationPenaltyBps=r.cityPenaltyMode===1?penalizedCities*r.popCityPenaltyBps:0;
  let flat100=s.policyFlat*100,pop100=0,popAfterCity100=0;
  let flatParts={CityCount:0,Traits:0,Buildings:0,Policies:s.policyFlat,Puppets:0};
  let popParts={Base:0,Traits:0,Buildings:0,Policies:0,Puppets:0};
@@ -42,9 +43,9 @@ function supply(r,g,p,s,globalEra){
  // Counterfactuals use identical empire-wide modifiers and integer rounding.
  const finalFor=value=>Math.max(0,div(Math.max(0,div(div(value*100,cityDiv)*difficultyPct,100))*(100-weariness),100));
  const techReduction=finalFor(base+flatGross+popAfterCity+s.gp)-total;
+ // The handicap +1 per city (hCity) is already in flat; only empire-wide sources are excluded.
  const nonCityFlat=Math.max(0,div(s.policyFlat*100,flatDiv));
  const cityDerived=total-finalFor(base+nonCityFlat+s.gp);
  const citySupplyPerCity=s.cities.length?cityDerived/s.cities.length:0;
- const used=s.units-s.free,excess=Math.max(0,used-total);
- return {named,tech,techForPenalty,flatDiv,popDiv,baseGross,base,flatGross,flat,popGross,popAfterCity,populationPenaltyBps,population,flatParts,popParts,subtotal,effective,cityDiv,afterCity,difficultyPct,beforeWar,weariness,total,techReduction,cityDerived,citySupplyPerCity,used,excess,headroom:total-used,production:Math.min(r.productionCap,excess*r.productionPerUnit),growth:Math.min(r.growthCap,excess*r.growthPerUnit),unitCost:div(s.weariness*r.wearinessCost,100),pop:s.cities.reduce((a,c)=>a+c.pop,0),hBase,hCity,hPop};
+ return {named,tech,techForPenalty,flatDiv,popDiv,baseGross,base,flatGross,flat,popGross,popAfterCity,penalizedCities,populationPenaltyBps,population,flatParts,popParts,subtotal,effective,cityDiv,afterCity,difficultyPct,beforeWar,weariness,total,techReduction,cityDerived,citySupplyPerCity,pop:s.cities.reduce((a,c)=>a+c.pop,0),hBase,hCity,hPop};
 }

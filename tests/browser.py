@@ -30,13 +30,19 @@ with sync_playwright() as pw:
     for _ in range(6):page.locator('[data-duplicate]').first.click()
     assert page.locator('#player-count').inner_text()=='10 / 10' and page.locator('#add').is_disabled()
     page.locator('[data-remove]').last.click();assert page.locator('#player-count').inner_text()=='9 / 10'
-    page.locator('#army').check();assert page.locator('#chart path').count()==18
-    page.locator('#peace').check();assert page.locator('#chart path').count()==27
+    assert page.locator('#army').count()==0
+    assert page.locator('[data-snapshot="units"], [data-snapshot="free"]').count()==0
+    page.locator('#peace').check();assert page.locator('#chart path').count()==18
     page.locator('#metric').select_option('techReduction');assert page.locator('#chart path').count()==9
     assert page.locator('[data-snapshot="gp"]').get_attribute('step')=='2'
     page.locator('[data-snapshot="gp"]').fill('7');page.locator('[data-snapshot="gp"]').press('Tab')
     assert page.locator('[data-snapshot="gp"]').input_value()=='6'
     assert page.evaluate('JSON.parse(window._saved).players.length')==9
+    assert page.evaluate("JSON.parse(window._saved).players.every(p=>p.points.every(s=>!('units' in s)&&!('free' in s)))")
+    page.locator('#view-compare').click()
+    assert 'Over cap' not in page.locator('#scenario-report').inner_text()
+    assert 'Mean production loss' not in page.locator('#scenario-report').inner_text()
+    page.locator('#view-within').click()
     page.set_viewport_size({'width':390,'height':844});assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     assert not errors,errors
     browser.close()

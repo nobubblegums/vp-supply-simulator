@@ -35,7 +35,7 @@ function renderComparison(){
   return '<article class="comparison-chart"><b>'+esc(p.name)+'</b><svg data-compare-player="'+p.id+'" viewBox="0 0 '+w+' '+h+'" role="img" aria-label="Scenario comparison for '+esc(p.name)+'">'+svg+'</svg></article>';
  }).join('');
  const reports=data.map(x=>scenarioReport(x.players));
- $('scenario-report').innerHTML='<table><thead><tr><th>Scenario</th><th>Mean supply</th><th>Δ mean</th><th>Endgame mean</th><th>Peak</th><th>Endgame gap</th><th>Over cap</th><th>Mean war loss</th><th>Mean production loss</th></tr></thead><tbody>'+data.map(({s},j)=>{const r=reports[j];return '<tr><td>'+esc(s.name)+'</td><td>'+formatNum(r.mean)+'</td><td>'+signed(r.mean-reports[0].mean,1)+'</td><td>'+formatNum(r.end)+'</td><td>'+r.peak+'</td><td>'+r.gap+'</td><td>'+formatNum(r.over)+'%</td><td>'+formatNum(r.warLoss)+'</td><td>'+formatNum(r.penalty)+'%</td></tr>';}).join('')+'</tbody></table>';
+ $('scenario-report').innerHTML='<table><thead><tr><th>Scenario</th><th>Mean supply</th><th>Δ mean</th><th>Endgame mean</th><th>Peak</th><th>Endgame gap</th><th>Mean war loss</th></tr></thead><tbody>'+data.map(({s},j)=>{const r=reports[j];return '<tr><td>'+esc(s.name)+'</td><td>'+formatNum(r.mean)+'</td><td>'+signed(r.mean-reports[0].mean,1)+'</td><td>'+formatNum(r.end)+'</td><td>'+r.peak+'</td><td>'+r.gap+'</td><td>'+formatNum(r.warLoss)+'</td></tr>';}).join('')+'</tbody></table>';
  if(!data.some(x=>x.s.id===matrixId))matrixId=data[1]?.s.id??1;
  $('matrix-scenario').innerHTML=data.map(({s})=>option(s.id,s.name,matrixId)).join('');
  const j=data.findIndex(x=>x.s.id===matrixId),groups=ERAS.map((_,e)=>Array.from({length:turns+1},(_,t)=>t).filter(t=>gameEra(state.game,t)===e));
@@ -46,8 +46,8 @@ function renderComparison(){
 }
 function exportReport(){
  const data=comparisonData(),quote=x=>'"'+String(x).replace(/"/g,'""')+'"';
- const out=[['scenario','player','turn','global era','supply','baseline supply','difference','used','headroom','production penalty'].join(',')];
- for(const d of data)for(let i=0;i<state.players.length;i++)d.players[i].forEach((a,t)=>out.push([quote(d.s.name),quote(state.players[i].name),t,ERAS[gameEra(state.game,t)],a.total,data[0].players[i][t].total,a.total-data[0].players[i][t].total,a.used,a.headroom,a.production].join(',')));
+ const out=[['scenario','player','turn','global era','supply','baseline supply','difference','tech supply lost','war weariness supply lost','city-derived supply per city'].join(',')];
+ for(const d of data)for(let i=0;i<state.players.length;i++)d.players[i].forEach((a,t)=>out.push([quote(d.s.name),quote(state.players[i].name),t,ERAS[gameEra(state.game,t)],a.total,data[0].players[i][t].total,a.total-data[0].players[i][t].total,a.techReduction,a.beforeWar-a.total,a.citySupplyPerCity].join(',')));
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out.join('\n')],{type:'text/csv'}));a.download='vp-supply-comparison.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
 function initComparison(){
