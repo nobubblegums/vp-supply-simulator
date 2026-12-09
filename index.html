@@ -11,16 +11,18 @@
 .detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}.detail-column{display:grid;gap:14px;min-width:0}.detail-section{border:1px solid #536176;border-radius:8px;padding:12px 14px;min-width:0;background:#151d29}.detail-section h4{margin:0 0 7px;color:var(--fg);font-size:13px}.detail-section .break-row:last-child{border-bottom:0}.detail-pool-heading,.detail-named-heading{margin:16px 0 10px}.detail-section .break-row{flex-wrap:wrap;gap:4px 12px}.detail-section .break-row strong{margin-left:auto;white-space:normal;text-align:right}#individual-cities-section summary span{margin-left:8px}@media(max-width:700px){.detail-grid{grid-template-columns:1fr}}
 
 #chart-legend{font-size:13px;gap:8px 18px;color:var(--fg)}#chart-legend small{font-size:13px;color:var(--muted)}#chart-legend span{flex-wrap:wrap;gap:4px 6px}.snapshot-chart-options{margin:8px 0 12px}
+
+#storage-warning{border-color:var(--neg);color:var(--neg)}#storage-warning[hidden]{display:none}
 </style></head>
 <body><header><div class="wrap top"><div><div class="eyebrow">VOX POPULI / COMPANION TOOL</div><h1>Military supply simulator</h1><p>Explore how technology, expansion, population and warfare shape military capacity.</p></div><div class="header-actions"><button id="export">Export project</button><label class="button">Import<input id="import" type="file" accept="application/json,.json" hidden></label><button id="reset">Reset</button></div></div></header>
-<main class="wrap"><div class="notice"><b>Simulation preview</b> · Preset trajectories are synthetic. Rules are source-pinned to <a href="https://github.com/VoxPopuliTeam/Vox-Populi/commit/30c62b947f67a827efc4a6dcce5d3f60f10a5018">upstream 30c62b9</a>; technology count inferred from the tech tree. No in-game validation yet.</div>
-<section class="panel scenario-panel"><div class="section-head"><div><div class="eyebrow">BALANCE EXPERIMENT</div><h2>Scenarios</h2></div><div class="inline"><button id="view-within" class="primary">Within scenario</button><button id="view-compare">Compare scenarios</button></div></div><div id="scenario-list" class="scenario-list"></div><div class="header-actions"><button id="scenario-add">+ New proposal</button><button id="scenario-copy">Duplicate selected</button></div><div class="chart-options"><label title="Bypass era decay and the city-count divisor"><input id="protect-base-supply" type="checkbox"> Protect base supply</label><label title="Bypass technology and city-count penalties for handicap flat supply per city"><input id="protect-city-flat" type="checkbox"> Protect HandicapPerCitySupply</label><label title="Toggle both flat protections; a dash means only one is enabled"><input id="protect-flat-group" type="checkbox"> Protect Policy&amp;Trait Flat Supply</label><label title="Toggle both population protections; a dash means only one is enabled"><input id="protect-pop-group" type="checkbox"> Protect Policy&amp;Trait Population Supply</label><label title="Reduce starting supply by 5 in addition to the custom base adjustment"><input id="reduce-starting-supply" type="checkbox"> Reduce Starting Supply</label><label><input id="naval-split" type="checkbox"> Split Naval Supply</label><label><input id="boost-tradition" type="checkbox"> Tradition Boost</label><label><input id="boost-progress" type="checkbox"> Progress Boost</label><label><input id="boost-authority" type="checkbox"> Authority Boost</label></div><details><summary>Selected scenario balance coefficients</summary><p class="muted small">Current VP core supply coefficients are read-only; its experimental overlays are configurable. Flat policy and flat trait protection are independent of population policy and population trait protection. The two combined quick toggles set both corresponding policy and trait protections. A dash indicates a mixed setting. Individual flat controls are below; population controls remain in the Policies and Traits sections. Policy protection includes corresponding finisher bonuses and manual policy inputs; Royal Guardhouse is included in population policy protection. Trait protection includes the corresponding incremental puppet supply. Simplified presets protect only flat supply. Protected amounts bypass technology and city-count penalties. Base protection also removes era decay. Puppet weighting, difficulty and war weariness remain applicable. The starting supply toggle subtracts 5 independently of the additional handicap base adjustment. Population-rate mode subtracts percentage points from each city’s combined recruitment rate before the tech divisor; the rate cannot fall below zero. 50 basis points = 0.5 percentage points. The exempt-city count is subtracted from the selected effective/all city count before calculating the empire-wide rate reduction. The tech start era gates the full technology divisor (not a gradual ramp). Harbor gives +1 flat supply without naval separation; naval separation uses the naval Harbor population coefficient.</p><div class="chart-options"><label><input id="protect-policy-tech" type="checkbox"> Protect policy flat supply separately</label><label><input id="protect-trait-tech" type="checkbox"> Protect trait flat supply separately</label></div><div id="rule-fields" class="fields"></div><button id="reset-rules">Restore upstream defaults</button></details><details><summary>Naval supply coefficients</summary><p class="small muted">Naval supply is additive in this proposal: starting supply, coastal cities, Lighthouse / Seaport flat supply, Harbor population supply, and the naval share of accumulated Great Person supply. Coastal buildings no longer give land supply. The naval GP share is rounded to the nearest integer; the remainder goes to land. Naval supply is not reduced by land technology, era, city count, puppet weighting, difficulty or war weariness modifiers. Policies, wonders, beliefs and other bonuses remain land-only for now.</p><div id="naval-fields" class="fields"></div></details><details><summary>Policy boost proposal coefficients and finisher timing</summary><p class="small muted">Turns are on the default 400-turn timeline and scale to the game length. The first tree is assumed complete at its chosen turn. Royal Guardhouse uses its adjusted rate whenever acquired and the Tradition boost is enabled. Each policy boost can be enabled independently. Finisher bonuses follow the corresponding flat or population policy protection. Population policy protection includes Royal Guardhouse and is in the Policies group.</p><div id="policy-fields" class="fields"></div></details><details><summary>Selected scenario description</summary><div id="scenario-meta"></div></details><p id="reference-note" class="small muted"></p><p class="small muted">All scenarios use exactly the same players and game timeline. Edit player inputs in the within-scenario view; changes affect every scenario.</p></section>
+<main class="wrap"><div id="storage-warning" class="notice" role="alert" hidden></div><div class="notice"><b>Simulation preview</b> · Preset trajectories are synthetic. Rules are source-pinned to <a href="https://github.com/VoxPopuliTeam/Vox-Populi/commit/30c62b947f67a827efc4a6dcce5d3f60f10a5018">upstream 30c62b9</a>; technology count inferred from the tech tree. No in-game validation yet.</div>
+<section class="panel scenario-panel"><div class="section-head"><div><div class="eyebrow">BALANCE EXPERIMENT</div><h2>Scenarios</h2></div><div class="inline"><button id="view-within" class="primary">Within scenario</button><button id="view-compare">Compare scenarios</button></div></div><div id="scenario-list" class="scenario-list"></div><div class="header-actions"><button id="scenario-add">+ New proposal</button><button id="scenario-copy">Duplicate selected</button></div><div class="chart-options"><label title="Bypass era decay and the city-count divisor"><input id="protect-base-supply" type="checkbox"> Protect base supply</label><label title="Bypass technology and city-count penalties for handicap flat supply per city"><input id="protect-city-flat" type="checkbox"> Protect HandicapPerCitySupply</label><label title="Toggle both flat protections; a dash means only one is enabled"><input id="protect-flat-group" type="checkbox"> Protect Policy&amp;Trait Flat Supply</label><label title="Toggle both population protections; a dash means only one is enabled"><input id="protect-pop-group" type="checkbox"> Protect Policy&amp;Trait Population Supply</label><label title="Reduce starting supply by 5 in addition to the custom base adjustment"><input id="reduce-starting-supply" type="checkbox"> Reduce Starting Supply</label><label><input id="naval-split" type="checkbox"> Split Naval Supply</label><label><input id="boost-tradition" type="checkbox"> Tradition Boost</label><label><input id="boost-progress" type="checkbox"> Progress Boost</label><label><input id="boost-authority" type="checkbox"> Authority Boost</label></div><details><summary>Selected scenario balance coefficients</summary><p class="muted small">Current VP is an immutable reference. Editing any of its scenario rules creates an editable Current VP (Modified) copy if a slot is available. Flat policy and flat trait protection are independent of population policy and population trait protection. The two combined quick toggles set both corresponding policy and trait protections. A dash indicates a mixed setting. Individual flat controls are below; population controls remain in the Policies and Traits sections. Policy protection includes corresponding finisher bonuses and manual policy inputs; Royal Guardhouse is included in population policy protection. Trait protection includes the corresponding incremental puppet supply. Simplified presets protect only flat supply. Protected amounts bypass technology and city-count penalties. Base protection also removes era decay. Puppet weighting, difficulty and war weariness remain applicable. The starting supply toggle subtracts 5 independently of the additional handicap base adjustment. Population-rate mode subtracts percentage points from positive recruitment before the tech divisor. Existing negative manual recruitment contributions are retained, not turned into gains. Negative effective puppet weights are treated as zero. 50 basis points = 0.5 percentage points. The exempt-city count is subtracted from the selected effective/all city count before calculating the empire-wide rate reduction. The tech start era gates the full technology divisor (not a gradual ramp). Harbor gives +1 flat supply without naval separation; naval separation uses the naval Harbor population coefficient.</p><div class="chart-options"><label><input id="protect-policy-tech" type="checkbox"> Protect policy flat supply separately</label><label><input id="protect-trait-tech" type="checkbox"> Protect trait flat supply separately</label></div><div id="rule-fields" class="fields"></div><button id="reset-rules">Restore upstream defaults</button></details><details><summary>Naval supply coefficients</summary><p class="small muted">Naval supply is additive in this proposal: starting supply, coastal cities, Lighthouse / Seaport flat supply, Harbor population supply, and the naval share of accumulated Great Person supply. Coastal buildings no longer give land supply. The naval GP share is rounded to the nearest integer; the remainder goes to land. Naval supply is not reduced by land technology, era, city count, puppet weighting, difficulty or war weariness modifiers. Policies, wonders, beliefs and other bonuses remain land-only for now.</p><div id="naval-fields" class="fields"></div></details><details><summary>Policy boost proposal coefficients and finisher timing</summary><p class="small muted">Turns are on the default 400-turn timeline and scale to the game length. The first tree is assumed complete at its chosen turn. Royal Guardhouse uses its adjusted rate whenever acquired and the Tradition boost is enabled. Each policy boost can be enabled independently. Finisher bonuses follow the corresponding flat or population policy protection. Population policy protection includes Royal Guardhouse and is in the Policies group.</p><div id="policy-fields" class="fields"></div></details><details><summary>Selected scenario description</summary><div id="scenario-meta"></div></details><p id="reference-note" class="small muted"></p><p class="small muted">All scenarios use exactly the same players and game timeline. Edit player inputs in the within-scenario view; changes affect every scenario.</p></section>
 <div id="comparison-view" hidden><section class="panel"><div class="section-head"><div><div class="eyebrow">01 / COMPARE</div><h2>Proposal impact by player</h2></div><div class="chart-options"><select id="compare-metric" aria-label="Comparison metric"><option value="total">Supply capacity (separate pools)</option><option value="combined">Combined capacity (explicit)</option><option value="beforeWar">Peacetime supply</option><option value="techReduction">Supply lost to technology</option></select><select id="compare-mode" aria-label="Comparison mode"><option value="absolute">Absolute</option><option value="delta">Change vs reference</option><option value="percent">% change vs reference</option></select></div></div><div id="compare-legend" class="legend"></div><div id="compare-charts" class="comparison-groups"></div><p id="compare-split-note" class="small muted"></p><p class="small muted">Same scale across players within each pool. Relative change uses absolute reference magnitude; zero reference values are omitted. Click a chart to inspect that turn for the selected scenario.</p></section><section class="panel"><div class="section-head"><div><div class="eyebrow">02 / SUMMARY</div><h2>Scenario report</h2></div><button id="report-csv">Export CSV</button></div><div id="scenario-report" class="scroll"></div><p class="muted small">Averages weight all included players and all simulated turns equally.</p></section><section class="panel"><div class="section-head"><div><div class="eyebrow">03 / ERA IMPACT</div><h2>Era-average supply by player</h2></div><select id="matrix-scenario" aria-label="Scenario for era matrix"></select></div><div id="era-matrix" class="scroll"></div><p class="small muted">Era groups use the shared global game era. Cells show mean combined capacity difference from the reference (first scenario), irrespective of the selected chart metric.</p></section></div><div id="within-view"><div class="layout"><aside class="panel roster"><div class="section-head"><h2>Players</h2><span id="player-count" class="muted"></span></div><p id="roster-supply-key" class="small muted roster-supply-key" hidden>Land | Naval</p><div id="player-list"></div><div class="add"><select id="add-preset" aria-label="New player preset"><option>Tradition</option><option>Progress</option><option>Authority</option></select><button id="add" class="primary">+ Add</button></div><p class="muted small">Select a player to inspect or edit. Duplicate to compare a counterfactual. Maximum 10 players.</p></aside>
-<section class="panel chart-panel"><div class="section-head"><div><div class="eyebrow">01 / COMPARE</div><h2>Supply over time</h2></div><select id="metric" aria-label="Chart metric"><option value="total">Supply capacity</option><option value="perCity">City-derived supply per city</option><option value="perPop">Supply per 100 citizens</option><option value="techReduction">Supply lost to technology</option></select></div><h3 id="land-chart-title" class="pool-chart-title" hidden>Land supply</h3><div class="chart-wrap"><svg id="chart" role="img" aria-label="Military or land supply progression. Use the timeline control for exact turn selection."></svg></div><div id="naval-chart-section" hidden><h3 class="pool-chart-title">Naval supply</h3><div class="chart-wrap"><svg id="naval-chart" role="img" aria-label="Naval supply progression. Use the timeline control for exact turn selection."></svg></div></div><div id="chart-legend" class="legend"></div><p id="metric-note" class="small muted"></p><div class="timeline"><div class="section-head"><b id="turn-label"></b><label>Turn <input id="turn-number" type="number" min="0" max="400" aria-label="Selected turn"></label></div><input id="timeline" type="range" min="0" max="400" value="155" aria-label="Game timeline"><div class="range-labels"><span>Ancient start</span><span>Game end</span></div></div></section></div>
+<section class="panel chart-panel"><div class="section-head"><div><div class="eyebrow">01 / COMPARE</div><h2>Supply over time</h2></div><select id="metric" aria-label="Chart metric"><option value="total">Supply capacity</option><option value="perCity">Net city-derived supply per city</option><option value="perPop">Supply per 100 citizens</option><option value="techReduction">Supply lost to technology</option></select></div><h3 id="land-chart-title" class="pool-chart-title" hidden>Land supply</h3><div class="chart-wrap"><svg id="chart" role="img" aria-label="Military or land supply progression. Use the timeline control for exact turn selection."></svg></div><div id="naval-chart-section" hidden><h3 class="pool-chart-title">Naval supply</h3><div class="chart-wrap"><svg id="naval-chart" role="img" aria-label="Naval supply progression. Use the timeline control for exact turn selection."></svg></div></div><div id="chart-legend" class="legend"></div><p id="metric-note" class="small muted"></p><div class="timeline"><div class="section-head"><b id="turn-label"></b><label>Turn <input id="turn-number" type="number" min="0" max="400" aria-label="Selected turn"></label></div><input id="timeline" type="range" min="0" max="400" value="155" aria-label="Game timeline"><div class="range-labels"><span>Ancient start</span><span>Game end</span></div></div></section></div>
 <section class="panel"><div class="section-head"><div><div class="eyebrow">02 / INSPECT</div><h2>Supply breakdown · <span id="focus-name"></span></h2></div></div><div id="kpis" class="kpis"></div><div class="two"><div><h3>Supply sources</h3><div id="sources"></div></div><div><h3>Empire-wide modifiers</h3><div id="modifiers"></div></div></div><details id="detailed-breakdown-section"><summary>Detailed supply breakdown</summary><div id="detail"></div><h3 class="detail-named-heading">Named bonus totals <span class="small muted">(before puppet / tech / empire modifiers)</span></h3><div id="named-source-detail"></div></details><details><summary>Marginal and counterfactual analysis</summary><p class="small muted">Changes to the selected snapshot, holding other inputs constant. Technology effects exclude changes to era or buildings.</p><div id="marginal"></div></details></section>
 <section class="panel"><div class="section-head"><div><div class="eyebrow">03 / EDIT</div><h2>Selected player</h2></div></div><div class="fields"><label class="field"><span>Player name</span><input id="name" maxlength="100"></label><label class="field"><span>Initialize from preset</span><div class="inline"><select id="preset"><option>Tradition</option><option>Progress</option><option>Authority</option></select><button id="apply-preset">Apply</button></div></label><label class="field"><span>Handicap</span><select id="difficulty-player"></select></label><label class="field"><span>AI-controlled</span><input id="ai" type="checkbox"></label></div><details><summary>Save and manage custom player presets</summary><p class="small muted">Save the entire selected player, including the full development timeline, named bonuses and coastal flags. Saved presets appear in both preset selectors and are included in project exports. Resetting the project keeps saved presets.</p><div class="fields"><label class="field"><span>Preset name</span><input id="custom-preset-name" maxlength="100" placeholder="e.g. Coastal Authority"></label><label class="field"><span id="saved-preset-count"></span><button id="save-player-preset">Save / replace preset</button></label><label class="field"><span>Delete saved preset</span><div class="inline"><select id="saved-preset-delete"></select><button id="delete-player-preset">Delete</button></div></label></div><p id="preset-feedback" class="small muted" role="status"></p></details><details><summary>Player-wide traits and handicap overrides</summary><p class="muted small">Additional values are added to the difficulty defaults. AI normally uses AI_DEFAULT plus game difficulty AI bonuses.</p><h4>Traits</h4><div id="player-advanced" class="fields"></div><h4>Handicap overrides</h4><div id="player-handicap" class="fields"></div></details><div class="section-head snapshot-head"><div><h3>Snapshot inputs</h3><span class="muted small" id="checkpoint-status"></span></div><button id="save-point">Save checkpoint</button></div><div id="snapshot-fields" class="fields"></div><div class="chart-options snapshot-chart-options"><label title="Show the supply cap before war weariness as a dashed line in the main supply chart"><input id="peace" type="checkbox"> Peacetime cap</label></div><details><summary>Other global supply adjustments (manual)</summary><div id="snapshot-extra-fields" class="fields"></div></details><div class="section-head snapshot-head"><div><h3>Player supply bonuses</h3><span class="muted small" id="bonus-summary"></span><p id="finisher-status" class="small muted"></p></div><label class="small muted"><input type="checkbox" id="bonus-checkpoint-only"> Change this checkpoint only</label></div><p class="small muted">Toggle a source at the selected turn. By default this applies from this turn onward, to all eligible cities (including newly founded cities). Wonders count once in the first non-puppet city, or the first city if all are puppets. Stock presets assume immediate universal common-building coverage by unlock era, roughly half coastal cities, Heroic Epic for every player from Classical; Tradition adopts Royal Guardhouse and Authority adopts Dominance at mid-Classical (turn 80 by default), with United Front later. Stable and all other optional buildings and wonders are manual. Actual research order, construction delays and wonder exclusivity are not simulated. Toggle any source to customize.</p><p id="legacy-bonus-note" class="small" hidden>Imported legacy snapshot: existing aggregate bonuses were preserved as manual adjustments. Named bonuses are additive; clear the corresponding manual amounts or reapply a preset before enabling the same sources.</p><div id="bonus-groups" class="bonus-grid"></div><details id="individual-cities-section"><summary>Individual cities <span class="muted small" id="city-count"></span></summary><div class="section-head"><span></span><button id="add-city">+ Add city</button></div><p class="muted small">Mark each city coastal or inland. Common bonuses are applied automatically. Excluded means IsIgnoreCityForHappiness, not puppet. <label><input type="checkbox" id="show-custom-city"> Show other manual city bonuses</label></p><div class="scroll"><table class="city-table" id="city-table"><thead><tr><th>City</th><th>Population</th><th>Coastal</th><th>Named pop. supply</th><th class="custom-city">Other flat</th><th class="custom-city">Other pop. rate (pp)</th><th>Puppet</th><th>Excluded</th><th></th></tr></thead><tbody id="cities"></tbody></table></div></details><details id="development-timeline-section"><summary>Development timeline</summary><p class="muted small">Click a checkpoint to edit it. Technology, weariness and existing-city populations interpolate; other state changes step at checkpoints.</p><div class="scroll"><table><thead><tr><th>Turn</th><th>Era</th><th>Techs</th><th>Cities</th><th>Population</th><th>Global flat</th><th>GP supply</th><th>Weariness</th><th id="checkpoint-supply-heading">Supply</th><th></th></tr></thead><tbody id="points"></tbody></table></div><p class="muted small">Edits affect the selected checkpoint, not later checkpoints. Add intermediate checkpoints to shape the trajectory. The initial and final checkpoints are retained.</p></details></section>
 <section class="panel"><div class="eyebrow">04 / RULES</div><h2>Shared game settings</h2><div class="fields"><label class="field"><span>Total technologies (shared)</span><input id="total-techs" type="number" min="1" max="500"></label><label class="field"><span>Game difficulty</span><select id="game-difficulty"></select></label><label class="field"><span>Starting era supply bonus</span><select id="start-era"></select></label><label class="field"><span>Global game era at selected turn</span><select id="game-era"></select></label></div><details><summary>Implementation and source notes</summary><p>Major civilizations only. Integer truncation follows the DLL at the original arithmetic stages. Base supply loses player-era supply; handicap scaling uses the global era. Puppet contributions are weighted before rounding; the effective city count excludes puppets and ignored cities with a minimum of one for a nonempty empire.</p><p>Default trajectories are illustrative, not claims about optimal strategies or typical VP outcomes. Named building and policy toggles are supplemented by optional manual adjustments; this version does not simulate acquisition prerequisites, combat, research, economic growth or the game's global era derivation.</p><p>Sources: <a href="https://github.com/VoxPopuliTeam/Vox-Populi/blob/30c62b947f67a827efc4a6dcce5d3f60f10a5018/CvGameCoreDLL_Expansion2/CvPlayer.cpp#L17348-L17680">DLL calculation</a> · <a href="https://github.com/VoxPopuliTeam/Vox-Populi/tree/30c62b947f67a827efc4a6dcce5d3f60f10a5018/%282%29%20Vox%20Populi/Database%20Changes">VP database changes</a> · <a href="https://github.com/nobubblegums/Community-Patch-DLL/tree/bugfix/supply-breakdown">Breakdown reference</a>.</p></details></section>
-</div><footer>VP Supply Simulator · prototype 0.7.2 · unofficial companion · changes saved locally in this browser</footer></main>
+</div><footer>VP Supply Simulator · v1.0.0 · unofficial companion · changes saved locally in this browser</footer></main>
 <script>/* Source-pinned balance data. Technology count is inferred from TechTreeSweeps, not a loaded DB. */
 const UPSTREAM = '30c62b947f67a827efc4a6dcce5d3f60f10a5018';
 const ERAS = ['Ancient','Classical','Medieval','Renaissance','Industrial','Modern','Atomic','Information'];
@@ -242,44 +244,57 @@ function supply(r,g,p,s,globalEra){
  const effective=s.cities.length?Math.max(1,s.cities.length-s.cities.filter(c=>c.puppet).length-s.cities.filter(c=>c.ignore).length):0;
  const penalizedCities=Math.max(0,(r.countAllCities?s.cities.length:effective)-(r.popCityExemptCount||0));
  const populationPenaltyBps=r.cityPenaltyMode===1?penalizedCities*r.popCityPenaltyBps:0;
- let flat100=s.policyFlat*100,policyFlat100=s.policyFlat*100,pop100=0,popAfterCity100=0,traitFlat100=0,cityFlat100=0,protectedPop100=0;
+ let flat100=s.policyFlat*100,policyFlat100=Math.max(0,s.policyFlat)*100,pop100=0,popAfterCity100=0,traitFlat100=0,cityFlat100=0,protectedPop100=0;
  const guardhouseIndex=capitalIndex(s),guardhouseRate=r.protectGuardhouseTech&&named.details.some(d=>d.id==='guardhouse'&&d.count>0)?Math.max(0,scenarioBonus(BONUS_CATALOG.guardhouse,r,g,p,s).rate||0):0;
  let flatParts={CityCount:0,Traits:0,Buildings:0,Policies:s.policyFlat,Puppets:0};
  let popParts={Base:0,Traits:0,Buildings:0,Policies:0,Puppets:0};
  for(const [i,c] of s.cities.entries()){
-  const weight=c.puppet?r.puppetPercent+p.traitPuppet+s.puppetChange:100;
+  const weight=c.puppet?Math.max(0,r.puppetPercent+p.traitPuppet+s.puppetChange):100;
   const flatRate=hCity+p.traitCity+s.globalFlat+c.flat;
   const f=flatRate*weight;
   // The trait's extra puppet weighting is a marginal contribution, not the whole puppet's supply.
-  const ordinaryFlatWeight=weight-(c.puppet&&r.protectTraitTech?Math.max(0,p.traitPuppet):0);
-  const ordinaryWeight=weight-(c.puppet&&r.protectTraitPopTech?Math.max(0,p.traitPuppet):0);
-  const policyCityFlat=named.cities[i].policyFlat*ordinaryFlatWeight;
+  const ordinaryFlatWeight=Math.max(0,weight-(c.puppet&&r.protectTraitTech?Math.max(0,p.traitPuppet):0));
+  const ordinaryWeight=Math.max(0,weight-(c.puppet&&r.protectTraitPopTech?Math.max(0,p.traitPuppet):0));
+  const policyCityFlat=named.cities[i].policyFlat*(r.protectPolicyTech?weight:ordinaryFlatWeight);
+  const handicapCityFlat=hCity*(r.protectCityFlat?weight:ordinaryFlatWeight);
   policyFlat100+=policyCityFlat;
-  cityFlat100+=hCity*ordinaryFlatWeight;
-  flatParts.CityCount+=hCity*ordinaryFlatWeight/100;
+  cityFlat100+=handicapCityFlat;
+  flatParts.CityCount+=handicapCityFlat/100;
   const rate=hPop+p.traitPop+s.policyPop+s.globalPop+c.rate;
   const pop=div(c.pop*weight*rate,100);
   // Protect positive selected population contributions before the city-rate penalty.
   const exemptRate=(r.protectTraitPopTech?Math.max(0,p.traitPop):0)+(r.protectGuardhouseTech?Math.max(0,s.policyPop):0)+(i===guardhouseIndex?guardhouseRate:0);
   const ordinaryRate=rate-exemptRate;
   const exempt100=exemptRate||ordinaryWeight!==weight?Math.min(Math.max(0,pop),Math.max(0,pop-div(c.pop*ordinaryWeight*ordinaryRate,100))):0;
-  const adjusted=r.cityPenaltyMode===1?exempt100+div(c.pop*ordinaryWeight*Math.max(0,ordinaryRate*100-populationPenaltyBps),10000):pop;
+  const ordinary100=pop-exempt100;
+  // Retain signed residuals: a penalty must never turn them into a gain.
+  const adjusted=r.cityPenaltyMode===1?exempt100+(ordinary100<=0?ordinary100:Math.min(ordinary100,div(c.pop*ordinaryWeight*Math.max(0,ordinaryRate*100-populationPenaltyBps),10000))):pop;
   flat100+=f;pop100+=pop;popAfterCity100+=adjusted;protectedPop100+=exempt100;
   // Remove both trait effects in one counterfactual to avoid counting their interaction twice.
-  if(r.protectTraitTech)traitFlat100+=Math.max(0,f-(flatRate-Math.max(0,p.traitCity))*ordinaryFlatWeight);
-  if(c.puppet){flatParts.Puppets+=(f-policyCityFlat-hCity*ordinaryFlatWeight)/100;flatParts.Policies+=policyCityFlat/100;popParts.Puppets+=pop/100;}
+  if(r.protectTraitTech){
+   // Already protected policy/handicap contributions keep their full weight.
+   const direct=Math.max(0,p.traitCity);
+   const residual=flatRate-direct-(r.protectPolicyTech?Math.max(0,named.cities[i].policyFlat):0)-(r.protectCityFlat?Math.max(0,hCity):0);
+   traitFlat100+=direct*weight+Math.max(0,residual)*(weight-ordinaryFlatWeight);
+  }
+  if(c.puppet){flatParts.Puppets+=(f-policyCityFlat-handicapCityFlat)/100;flatParts.Policies+=policyCityFlat/100;popParts.Puppets+=pop/100;}
   else{flatParts.Traits+=p.traitCity;flatParts.Buildings+=s.globalFlat+c.flat-named.cities[i].policyFlat;flatParts.Policies+=named.cities[i].policyFlat;
    popParts.Base+=c.pop*hPop/100;popParts.Traits+=c.pop*p.traitPop/100;popParts.Policies+=c.pop*s.policyPop/100;popParts.Buildings+=c.pop*(s.globalPop+c.rate)/100;}
  }
  // Preserve VP's integer stages and aggregate clamping. Allocate protected positive
  // contributions out of the existing gross amount, not on top of it.
  const flatGross=Math.max(0,div(flat100,100));
- const policyGross=Math.min(flatGross,Math.max(0,div(policyFlat100,100)));
- const protectedPolicy=r.protectPolicyTech?policyGross:0;
- const protectedTraitFlat=r.protectTraitTech?Math.min(flatGross-policyGross,Math.max(0,div(traitFlat100,100))):0;
- const cityFlatGross=Math.min(flatGross-policyGross-protectedTraitFlat,Math.max(0,div(cityFlat100,100)));
- const protectedCityFlat=r.protectCityFlat?cityFlatGross:0;
- const protectedFlat=protectedPolicy+protectedTraitFlat+protectedCityFlat;
+ // Allocate protected supply cumulatively before truncating, including overlapping puppet weighting.
+ let protected100=0,allocated=0;
+ const allocateProtected=(enabled,raw)=>{if(!enabled)return 0;protected100+=Math.max(0,raw);const next=Math.min(flatGross,div(protected100,100)),amount=next-allocated;allocated=next;return amount;};
+ const protectedPolicy=allocateProtected(r.protectPolicyTech,policyFlat100);
+ const protectedTraitFlat=allocateProtected(r.protectTraitTech,traitFlat100);
+ const protectedCityFlat=allocateProtected(r.protectCityFlat,cityFlat100);
+ const protectedFlat=allocated;
+ let remaining=flatGross-protectedFlat;
+ const policyGross=r.protectPolicyTech?protectedPolicy:Math.min(remaining,Math.max(0,div(policyFlat100,100)));
+ if(!r.protectPolicyTech)remaining-=policyGross;
+ const cityFlatGross=r.protectCityFlat?protectedCityFlat:Math.min(remaining,Math.max(0,div(cityFlat100,100)));
  const flat=protectedFlat+div((flatGross-protectedFlat)*100,flatDiv);
  const flatWithoutPolicy=protectedTraitFlat+protectedCityFlat+div((flatGross-policyGross-protectedTraitFlat-protectedCityFlat)*100,flatDiv);
  const policyNet=flat-flatWithoutPolicy;
@@ -341,7 +356,7 @@ const FOUNDING_TURNS_V043={...FOUNDING_TURNS,Authority:[0,28,40,52,76,98,140,188
 const PRESETS=Object.fromEntries(Object.entries(PRESETS_V041).map(([name,data])=>[name,{...data,counts:START_TURNS.map(t=>FOUNDING_TURNS[name].filter(v=>v<=t).length)}]));
 const evenGpSupply=v=>Math.floor(v/2)*2;
 const PLAYER_FIELDS=[['traitBase','Trait base supply'],['traitCity','Trait flat per city'],['traitPop','Trait population rate (%)'],['traitPuppet','Trait puppet modifier (pp)'],['handicapBase','Extra handicap base'],['handicapCity','Extra handicap per city'],['handicapPop','Extra handicap population rate (pp)'],['handicapEraFlat','Handicap flat per global era'],['handicapPct','Handicap final modifier (pp)'],['handicapEraPct','Handicap modifier per global era (pp)']];
-const SNAP_FIELDS=[['tech','Technologies known',0,500],['era','Player era',0,7],['policyFlat','Other global flat supply (manual)',-100,200],['policyPop','Other global population rate (pp, manual)',-100,200],['globalFlat','Other global flat per city (manual)',-100,200],['globalPop','Other global population rate (pp, manual)',-100,200],['puppetChange','Other puppet modifier (pp)',-100,200],['gp','Accumulated GP supply (2 per Great Person)',0,200],['weariness','Highest war weariness (%)',0,100]];
+const SNAP_FIELDS=[['tech','Technologies known',0,500],['era','Player era',0,7],['policyFlat','Other policy flat supply (manual)',-100,200],['policyPop','Other policy population rate (pp, manual)',-100,200],['globalFlat','Other global flat per city (manual)',-100,200],['globalPop','Other non-policy population rate per city (pp, manual)',-100,200],['puppetChange','Other puppet modifier (pp)',-100,200],['gp','Accumulated GP supply (2 per Great Person)',0,200],['weariness','Highest war weariness (%)',0,100]];
 function makePlayer(preset,id,game,rules,legacy=false,schedule='current'){
  const p={id,name:preset,preset,color:COLORS[(id-1)%COLORS.length],ai:false,difficulty:-1,points:[]};
  PLAYER_FIELDS.forEach(([k])=>p[k]=0);
@@ -428,33 +443,55 @@ const PROPOSAL_DESCRIPTION='Remove era decay, reduce starting supply and tech pe
 const SIMPLIFIED_RULES={...DEFAULT_RULES,reduceStartingSupply:1,baseEraReduction:0,flatTechMultiplier:50,popTechMultiplier:50,basePerCity:0,aiPerCity:0,cityPenaltyMode:1,cityPenalty:0,popCityPenaltyBps:50,popCityExemptCount:1,protectPolicyTech:1,protectTraitTech:1};
 function makeScenario(id,name,rules,description='',url=''){return {id,name,description,url,rules:{...rules},color:SCENARIO_COLORS[(id-1)%SCENARIO_COLORS.length]};}
 const REWORK_URL='https://discord.com/channels/707403015845576735/1580287586109497506/1580287586109497506';
-const SANITY_RULES={...DEFAULT_RULES,reduceStartingSupply:1,protectBaseSupply:1,protectCityFlat:1,protectPolicyTech:1};
-const SANITY_DESCRIPTION='Immediate fixes to current VP: reduce starting supply by 5, protect base supply from era decay and the city divisor, and protect HandicapPerCitySupply and flat policy supply from technology and city-count penalties. All other current rules are retained.';
+const SANITY_RULES={...DEFAULT_RULES,reduceStartingSupply:1,protectBaseSupply:1,protectCityFlat:1};
+const SANITY_DESCRIPTION='Immediate fixes to current VP: reduce starting supply by 5, protect base supply from era decay and the city divisor, and protect HandicapPerCitySupply from technology and city-count penalties. Policy and trait protections are off. All other current rules are retained.';
 function sanityScenario(id){return makeScenario(id,'Current + Sanity Fixes',SANITY_RULES,SANITY_DESCRIPTION);}
 const PROGRESS_SANITY_NAME='Current + Sanity Fixes + OnlyProgressFlatCitySupply';
-const PROGRESS_SANITY_RULES={...SANITY_RULES,basePerCity:0,aiPerCity:0,progressBoost:1,traditionBoost:0,authorityBoost:0};
+const PROGRESS_SANITY_RULES={...SANITY_RULES,protectPolicyTech:1,basePerCity:0,aiPerCity:0,progressBoost:1,traditionBoost:0,authorityBoost:0};
 function progressSanityScenario(id){const q=makeScenario(id,PROGRESS_SANITY_NAME,PROGRESS_SANITY_RULES,'Sanity Fixes with automatic flat supply per city removed for all players. Progress alone receives +1 flat supply per city upon completing its first policy tree.');q.color=SCENARIO_COLORS[2];return q;}
 const BOOSTED_DESCRIPTION='Simplified supply plus experimental Tradition, Progress and Authority finisher bonuses. Timing and amounts are editable.';
 function boostedScenario(id){return makeScenario(id,'Simplified + policy boosts',{...SIMPLIFIED_RULES,policyBoosts:1},BOOSTED_DESCRIPTION);}
 const NAVAL_DESCRIPTION='Simplified supply plus independent naval supply, with coastal building transfers and a 60/40 land/naval Great Person allocation.';
 function navalScenario(id){return makeScenario(id,'Simplified + naval split',{...SIMPLIFIED_RULES,navalSplit:1},NAVAL_DESCRIPTION);}
-function seedScenarios(x){x.scenarios=[makeScenario(1,'Current VP',DEFAULT_RULES,'Pinned upstream reference.'),sanityScenario(5),makeScenario(2,'Simplification Rework',SIMPLIFIED_RULES,PROPOSAL_DESCRIPTION,REWORK_URL),navalScenario(4),progressSanityScenario(6)];x.activeScenarioId=1;x.nextScenarioId=7;x.navalPresetIntroduced=true;x.sanityPresetIntroduced=true;x.progressSanityPresetIntroduced=true;return x;}
-function scenarioLabel(s){const progressPreset=s.name===PROGRESS_SANITY_NAME&&policyEnabled(s.rules,'Progress')&&!policyEnabled(s.rules,'Tradition')&&!policyEnabled(s.rules,'Authority');const label=progressPreset?s.name:anyPolicyBoost(s.rules)?(s.name.toLowerCase().includes('policy boosts')?s.name:s.name+' + '+(Object.keys(POLICY_BOOST_KEYS).every(p=>policyEnabled(s.rules,p))?'policy boosts':Object.keys(POLICY_BOOST_KEYS).filter(p=>policyEnabled(s.rules,p)).join(' / ')+' boost')):(s.name.toLowerCase().includes('policy boosts')?s.name+' (off)':s.name);return s.rules.navalSplit?(label.toLowerCase().includes('naval split')?label:label+' + naval split'):(label.toLowerCase().includes('naval split')?label+' (off)':label);}
+function seedScenarios(x){x.scenarios=[makeScenario(1,'Current VP',DEFAULT_RULES,'Pinned upstream reference.'),sanityScenario(5),makeScenario(2,'Simplification Rework',SIMPLIFIED_RULES,PROPOSAL_DESCRIPTION,REWORK_URL),navalScenario(4)];x.activeScenarioId=1;x.nextScenarioId=6;x.navalPresetIntroduced=true;x.sanityPresetIntroduced=true;x.stabilizationVersion=1;return x;}
+// Compare effective rules, not key ordering or the legacy master policy flag.
+function ruleSignature(r){
+ const q={...DEFAULT_RULES,...r},keys=Object.keys(DEFAULT_RULES).filter(k=>k!=='totalTechs'&&k!=='policyBoosts');
+ return JSON.stringify([...keys.map(k=>q[k]),...Object.keys(POLICY_BOOST_KEYS).map(k=>policyEnabled(q,k))]);
+}
+function sameRules(a,b){return ruleSignature(a)===ruleSignature(b);}
+const MODIFIED_REFERENCE_NAME='Current VP (Modified)';
+function scenarioLabel(s){
+ if(s.id===1)return 'Current VP';
+ if(s.name===MODIFIED_REFERENCE_NAME||s.name.startsWith(MODIFIED_REFERENCE_NAME+' '))return s.name;
+ const stock=s.name==='Current + Sanity Fixes'?SANITY_RULES:s.name==='Simplification Rework'?SIMPLIFIED_RULES:s.name==='Simplified + naval split'?{...SIMPLIFIED_RULES,navalSplit:1}:s.name===PROGRESS_SANITY_NAME?PROGRESS_SANITY_RULES:null;
+ if(stock)return s.name+(sameRules(s.rules,stock)?'':' (modified)');
+ const label=anyPolicyBoost(s.rules)?(s.name.toLowerCase().includes('policy boosts')?s.name:s.name+' + '+(Object.keys(POLICY_BOOST_KEYS).every(p=>policyEnabled(s.rules,p))?'policy boosts':Object.keys(POLICY_BOOST_KEYS).filter(p=>policyEnabled(s.rules,p)).join(' / ')+' boost')):(s.name.toLowerCase().includes('policy boosts')?s.name+' (off)':s.name);
+ return s.rules.navalSplit?(label.toLowerCase().includes('naval split')?label:label+' + naval split'):(label.toLowerCase().includes('naval split')?label+' (off)':label);
+}
 function currentScenario(x){return x.scenarios.find(s=>s.id===x.activeScenarioId)||x.scenarios[0];}
-function scenarioRules(x,s=currentScenario(x)){return {...(s.id===1?{...DEFAULT_RULES,...policyRules(s.rules),...navalRules(s.rules),...protectionRules(s.rules)}:s.rules),totalTechs:x.rules.totalTechs};}
+function scenarioRules(x,s=currentScenario(x)){return {...(s.id===1?DEFAULT_RULES:s.rules),totalTechs:x.rules.totalTechs};}
+function forkReference(x,rules=DEFAULT_RULES){
+ if(x.scenarios.length>=5)return null;
+ const used=new Set(x.scenarios.map(s=>s.id));let id=Math.max(...used)+1;if(id>1e9){id=2;while(used.has(id))id++;}
+ let name=MODIFIED_REFERENCE_NAME,n=2;while(x.scenarios.some(s=>s.name===name))name=MODIFIED_REFERENCE_NAME+' '+n++;
+ const q=makeScenario(id,name,{...rules,totalTechs:x.rules.totalTechs},'Editable copy of the pinned Current VP reference.');
+ q.color=SCENARIO_COLORS.find(c=>!x.scenarios.some(s=>s.color===c))||q.color;
+ x.scenarios.push(q);x.activeScenarioId=id;x.nextScenarioId=id+1;return q;
+}
 function freshProject(){return seedScenarios(initialState());}
 function normalizeScenarios(x){
  if(!x.scenarios){
   const legacy=stripLegacyRuleFields({...DEFAULT_RULES,...x.rules}),different=RULE_FIELDS.some(([k])=>k!=='totalTechs'&&legacy[k]!==DEFAULT_RULES[k]);
   x.rules={...DEFAULT_RULES,totalTechs:legacy.totalTechs};seedScenarios(x);
-  if(different){x.scenarios.pop();x.progressSanityPresetIntroduced=false;x.scenarios.push(makeScenario(7,'Imported rules',legacy,'Migrated from v0.1.'));x.activeScenarioId=7;x.nextScenarioId=8;}
+  if(different){x.scenarios.push(makeScenario(7,'Imported rules',legacy,'Migrated from v0.1.'));x.activeScenarioId=7;x.nextScenarioId=8;}
  }
  if(!Array.isArray(x.scenarios)||x.scenarios.length<1||x.scenarios.length>5||x.scenarios[0].id!==1)throw Error('Invalid scenario count or missing baseline.');
- const ids=new Set();
+ const ids=new Set();let legacyReference=null;
  for(const s of x.scenarios){
   if(!Number.isInteger(s.id)||s.id<1||s.id>1e9||ids.has(s.id)||typeof s.name!=='string'||s.name.length>100||typeof s.description!=='string'||s.description.length>3000||typeof s.url!=='string'||s.url.length>1000||!/^#[0-9a-f]{6}$/i.test(s.color)||!s.rules)throw Error('Invalid scenario.');
   ids.add(s.id);
-  if(s.id===1){Object.assign(s,makeScenario(1,'Current VP',{...DEFAULT_RULES,...validatePolicyRules(s.rules),...validateNavalRules(s.rules),...protectionRules(s.rules)},'Pinned upstream reference.'));continue;}
+  if(s.id===1){const previous={...DEFAULT_RULES,...validatePolicyRules(s.rules),...validateNavalRules(s.rules),...protectionRules(s.rules)};if(!sameRules(previous,DEFAULT_RULES))legacyReference=previous;Object.assign(s,makeScenario(1,'Current VP',DEFAULT_RULES,'Pinned upstream reference.'));continue;}
   if(s.name==='Simplified supply'){s.name='Simplification Rework';if(!s.url)s.url=REWORK_URL;}
   // Migrate old stock coefficients without discarding custom offsets or explicit new choices.
   if(s.rules.reduceStartingSupply===undefined){
@@ -474,6 +511,20 @@ function normalizeScenarios(x){
   }
   for(const [k,,min,max] of RULE_FIELDS){if(k==='totalTechs')continue;const v=s.rules[k];if(!Number.isInteger(v)||v<min||v>max)throw Error('Invalid scenario rule: '+k);}
   s.rules.totalTechs=x.rules.totalTechs;
+ }
+ // Retire only the unchanged fifth preset; retain user-edited versions.
+ const retired=x.scenarios.find(s=>s.name===PROGRESS_SANITY_NAME&&sameRules(s.rules,PROGRESS_SANITY_RULES)&&s.description===progressSanityScenario(s.id).description&&!s.url);
+ if(retired){x.scenarios=x.scenarios.filter(s=>s!==retired);ids.delete(retired.id);if(x.activeScenarioId===retired.id)x.activeScenarioId=x.scenarios.find(s=>s.name==='Current + Sanity Fixes')?.id??1;}
+ if(x.stabilizationVersion!==1){
+  const legacySanity=x.scenarios.find(s=>s.name==='Current + Sanity Fixes'&&sameRules(s.rules,{...SANITY_RULES,protectPolicyTech:1})&&s.description.startsWith('Immediate fixes to current VP:')&&!s.url);
+  if(legacySanity){legacySanity.rules.protectPolicyTech=0;legacySanity.description=SANITY_DESCRIPTION;}
+  x.stabilizationVersion=1;
+ }
+ if(legacyReference){
+  const priorActive=x.activeScenarioId;
+  const q=forkReference(x,legacyReference);
+  if(!q)throw Error('This older project has a modified reference and five occupied scenario slots. Free a slot in the exported JSON before importing; no scenario has been overwritten.');
+  ids.add(q.id);if(priorActive!==1)x.activeScenarioId=priorActive;
  }
  // Replace the retired, unedited stock policy proposal only. Keep customized versions.
  if(x.sanityPresetIntroduced!==true){
@@ -500,14 +551,7 @@ function normalizeScenarios(x){
    ids.add(q.id);x.navalPresetIntroduced=true;
   }else if(x.scenarios.some(s=>s.name==='Simplified + naval split'))x.navalPresetIntroduced=true;
  }
- if(x.progressSanityPresetIntroduced!==true){
-  if(x.scenarios.some(s=>s.name===PROGRESS_SANITY_NAME))x.progressSanityPresetIntroduced=true;
-  else if(x.scenarios.length<5){
-   const q=progressSanityScenario(Math.max(...ids)+1);
-   q.color=SCENARIO_COLORS.find(c=>!x.scenarios.some(s=>s.color===c))||q.color;
-   x.scenarios.push(q);ids.add(q.id);x.progressSanityPresetIntroduced=true;
-  }
- }
+ delete x.progressSanityPresetIntroduced;
  x.nextScenarioId=Math.max(...ids)+1;if(!ids.has(x.activeScenarioId))x.activeScenarioId=1;return x;
 }
 function scenarioResult(x,s,p,t){return supply(scenarioRules(x,s),x.game,p,snapshot(p,t),gameEra(x.game,t));}
@@ -570,6 +614,11 @@ function validateCustomPresets(x,validateProject){
 let view='within',compareMode='absolute',compareMetric='total',matrixId=2;
 function signed(v,digits=0){return v===null?'—':(v>0?'+':'')+v.toFixed(digits);}
 function formatNum(v,digits=1){return v===null?'—':v.toFixed(digits);}
+function editScenarioRules(change){
+ let s=currentScenario(state);
+ if(s.id===1){s=forkReference(state);if(!s){alert('All five scenario slots are occupied. Remove a proposal before modifying Current VP.');render();return false;}matrixId=s.id;}
+ change(s.rules);refresh();return true;
+}
 function renderScenarios(){
  const s=currentScenario(state),disabled=s.id===1?'disabled':'';
  $('scenario-list').innerHTML=state.scenarios.map(q=>'<div class="scenario-chip '+(q.id===s.id?'selected':'')+'"><button data-scenario="'+q.id+'" aria-label="Select '+esc(scenarioLabel(q))+'"><i style="background:'+q.color+'"></i>'+esc(scenarioLabel(q))+(q.id===1?' · reference':'')+'</button>'+(q.id===1?'':'<button data-remove-scenario="'+q.id+'" title="Remove proposal" aria-label="Remove '+esc(q.name)+'">×</button>')+'</div>').join('');
@@ -585,7 +634,7 @@ function renderScenarios(){
  $('protect-policy-tech').checked=!!s.rules.protectPolicyTech;
  $('protect-trait-tech').checked=!!s.rules.protectTraitTech;
  $('naval-fields').innerHTML=NAVAL_FIELDS.map(([k,l,min,max])=>number(l,k==='gpLandPercent'?100-s.rules[k]:s.rules[k],min,max,'data-naval-rule="'+k+'" '+(s.rules.navalSplit?'':'disabled'))).join('');
- $('reference-note').textContent=anyPolicyBoost(state.scenarios[0].rules)||state.scenarios[0].rules.reduceStartingSupply||state.scenarios[0].rules.protectBaseSupply||state.scenarios[0].rules.protectCityFlat||state.scenarios[0].rules.navalSplit||state.scenarios[0].rules.protectPolicyTech||state.scenarios[0].rules.protectTraitTech||state.scenarios[0].rules.protectGuardhouseTech||state.scenarios[0].rules.protectTraitPopTech?'Comparisons use '+scenarioLabel(state.scenarios[0])+' as the reference.'+(state.scenarios[0].rules.reduceStartingSupply?' Starting supply reduced by 5.':'')+(state.scenarios[0].rules.protectBaseSupply?' Base supply protection on.':'')+(state.scenarios[0].rules.protectCityFlat?' HandicapPerCitySupply protection on.':'')+(state.scenarios[0].rules.protectPolicyTech?' Flat policy penalty protection on.':'')+(state.scenarios[0].rules.protectTraitTech?' Flat trait penalty protection on.':'')+(state.scenarios[0].rules.protectGuardhouseTech?' Population policy penalty protection on.':'')+(state.scenarios[0].rules.protectTraitPopTech?' Population trait penalty protection on.':''):'Base VP coefficients remain protected. The policy boost proposal and naval separation are independent optional overlays.';
+ $('reference-note').textContent='Current VP is an immutable reference. Editing its scenario rules creates Current VP (Modified). Shared player and game inputs still affect every scenario.';
  $('within-view').hidden=view!=='within';$('comparison-view').hidden=view!=='compare';
  $('view-within').classList.toggle('primary',view==='within');$('view-compare').classList.toggle('primary',view==='compare');
 }
@@ -644,14 +693,14 @@ function exportReport(){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out.join('\n')],{type:'text/csv'}));a.download='vp-supply-comparison.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
 function initComparison(){
- $('protect-policy-tech').addEventListener('change',e=>{currentScenario(state).rules.protectPolicyTech=e.target.checked?1:0;refresh();});
- $('protect-trait-tech').addEventListener('change',e=>{currentScenario(state).rules.protectTraitTech=e.target.checked?1:0;refresh();});
- $('naval-split').addEventListener('change',e=>{currentScenario(state).rules.navalSplit=e.target.checked?1:0;refresh();});
- for(const [preset,k] of Object.entries(POLICY_BOOST_KEYS))$('boost-'+preset.toLowerCase()).addEventListener('change',e=>{const r=currentScenario(state).rules;for(const [p,key] of Object.entries(POLICY_BOOST_KEYS))r[key]=policyEnabled(r,p)?1:0;r.policyBoosts=0;r[k]=e.target.checked?1:0;refresh();});
- $('protect-base-supply').addEventListener('change',e=>{currentScenario(state).rules.protectBaseSupply=e.target.checked?1:0;refresh();});
- $('protect-city-flat').addEventListener('change',e=>{currentScenario(state).rules.protectCityFlat=e.target.checked?1:0;refresh();});
- $('reduce-starting-supply').addEventListener('change',e=>{currentScenario(state).rules.reduceStartingSupply=e.target.checked?1:0;refresh();});
- for(const [id,k1,k2] of [['protect-flat-group','protectPolicyTech','protectTraitTech'],['protect-pop-group','protectGuardhouseTech','protectTraitPopTech']])$(id).addEventListener('change',e=>{const r=currentScenario(state).rules;r[k1]=r[k2]=e.target.checked?1:0;refresh();});
+ $('protect-policy-tech').addEventListener('change',e=>editScenarioRules(r=>{r.protectPolicyTech=e.target.checked?1:0;}));
+ $('protect-trait-tech').addEventListener('change',e=>editScenarioRules(r=>{r.protectTraitTech=e.target.checked?1:0;}));
+ $('naval-split').addEventListener('change',e=>editScenarioRules(r=>{r.navalSplit=e.target.checked?1:0;}));
+ for(const [preset,k] of Object.entries(POLICY_BOOST_KEYS))$('boost-'+preset.toLowerCase()).addEventListener('change',e=>editScenarioRules(r=>{for(const [p,key] of Object.entries(POLICY_BOOST_KEYS))r[key]=policyEnabled(r,p)?1:0;r.policyBoosts=0;r[k]=e.target.checked?1:0;}));
+ $('protect-base-supply').addEventListener('change',e=>editScenarioRules(r=>{r.protectBaseSupply=e.target.checked?1:0;}));
+ $('protect-city-flat').addEventListener('change',e=>editScenarioRules(r=>{r.protectCityFlat=e.target.checked?1:0;}));
+ $('reduce-starting-supply').addEventListener('change',e=>editScenarioRules(r=>{r.reduceStartingSupply=e.target.checked?1:0;}));
+ for(const [id,k1,k2] of [['protect-flat-group','protectPolicyTech','protectTraitTech'],['protect-pop-group','protectGuardhouseTech','protectTraitPopTech']])$(id).addEventListener('change',e=>editScenarioRules(r=>{r[k1]=r[k2]=e.target.checked?1:0;}));
  $('view-within').addEventListener('click',()=>{view='within';render();});
  $('view-compare').addEventListener('click',()=>{view='compare';render();});
  $('scenario-add').addEventListener('click',()=>newScenario(false));$('scenario-copy').addEventListener('click',()=>newScenario(true));
@@ -743,7 +792,9 @@ const number=(label,value,min,max,attr,step=1)=>`<label class="field"><span>${es
 const select=(label,items,sel,attr)=>`<label class="field"><span>${esc(label)}</span><select ${attr}>${items.map(([v,l])=>option(v,l,sel)).join('')}</select></label>`;
 const row=(label,value,cls='')=>`<div class="break-row ${cls}"><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`;
 function checkpoint(){const p=player();let s=p.points.find(q=>q.turn===turn);if(!s){s=sNow();p.points.push(s);p.points.sort((a,b)=>a.turn-b.turn);}return s;}
-function save(){try{localStorage.setItem('vp-supply-v1',JSON.stringify(state));}catch{}}
+let storageBlocked=false;
+function storageWarning(message){const el=$('storage-warning');el.textContent=message;el.hidden=!message;}
+function save(){if(storageBlocked)return;try{localStorage.setItem('vp-supply-v1',JSON.stringify(state));storageWarning('');}catch{storageWarning('Browser storage could not save this project. Export a JSON backup to keep your changes.');}}
 function refresh(){save();render();}
 function capacityLabel(a){return a.split?a.landTotal+' | '+a.navalTotal:String(a.total);}
 function renderPlayers(){
@@ -761,7 +812,7 @@ function renderChart(){
  $('land-chart-title').hidden=!split;
  $('land-chart-title').textContent=metric==='total'?'Land supply':metric==='perCity'?'Land supply per city':metric==='perPop'?'Land supply per 100 citizens':'Land supply lost to technology';
  $('naval-chart-section').hidden=!split;
- $('metric-note').textContent=metric==='perCity'?'City-derived supply per owned city; includes handicap per-city supply, excludes starting, GP and global flat policy supply.':metric==='techReduction'?'Final supply lost to technology penalties, with other inputs fixed.':split?'Land and naval pools are separate, with independent vertical scales.':'';
+ $('metric-note').textContent=metric==='perCity'?'Net city-derived supply per owned city; includes handicap per-city supply, excludes starting, GP and global flat policy supply. Negative manual modifiers can make this net contribution negative.':metric==='techReduction'?'Final supply lost to technology penalties, with other inputs fixed.':split?'Land and naval pools are separate, with independent vertical scales.':'';
  const series=data.flatMap(({p,results})=>[{p,kind:'main',vals:results.map((a,t)=>value(a,p,t))},...(showPeace?[{p,kind:'peace',vals:results.map(a=>split?a.landBeforeWar:a.beforeWar)}]:[])]);
  drawSupplyChart($('chart'),series,turns);
  if(split)drawSupplyChart($('naval-chart'),data.map(({p,results})=>({p,kind:'main',vals:results.map(a=>a.navalTotal)})),turns);
@@ -850,7 +901,7 @@ function renderEditor(){
 function renderGame(){
  $('game-difficulty').innerHTML=DIFFICULTIES.map((x,i)=>option(i,x,state.game.difficulty)).join('');$('start-era').innerHTML=ERAS.map((x,i)=>option(i,x,state.game.startEra)).join('');$('game-era').innerHTML=ERAS.map((x,i)=>option(i,x,gameEra(state.game,turn))).join('');
  $('total-techs').value=state.rules.totalTechs;
- const s=currentScenario(state),r=activeRules(),disabled=s.id===1?'disabled':'';
+ const s=currentScenario(state),r=activeRules(),disabled='';
  $('rule-fields').innerHTML=RULE_FIELDS.filter(([k])=>k!=='totalTechs').map(([k,l,min,max])=>k==='cityPenaltyMode'?select(l,[[0,'All supply (divisor)'],[1,'Population rate (percentage points)']],r[k],'data-rule="'+k+'" '+disabled):k==='techStartEra'?select(l,ERAS.map((e,i)=>[i,e]),r[k],'data-rule="'+k+'" '+disabled):k==='countAllCities'?select(l,[[0,'Effective cities'],[1,'All cities']],r[k],'data-rule="'+k+'" '+disabled):number(l,r[k],min,max,'data-rule="'+k+'" '+disabled)).join('');
  $('reset-rules').disabled=s.id===1;
 }
@@ -877,7 +928,7 @@ function validate(x){
  validateCustomPresets(x,validate);
  x.nextId=Math.max(...ids)+1;return x;
 }
-function load(x){state=validate(x);selected=state.players[0].id;hidden.clear();turn=clamp(turn,0,state.game.turns);refresh();}
+function load(x){state=validate(x);storageBlocked=false;selected=state.players[0].id;hidden.clear();turn=clamp(turn,0,state.game.turns);refresh();}
 $('timeline').addEventListener('input',e=>goto(e.target.value));$('turn-number').addEventListener('change',e=>goto(e.target.value));for(const id of ['chart','naval-chart'])$(id).addEventListener('click',e=>{const svg=$(id),pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform(svg.getScreenCTM().inverse());goto((p.x-55)/823*state.game.turns);});
 $('metric').addEventListener('change',e=>{metric=e.target.value;renderChart();});$('peace').addEventListener('change',renderChart);
 $('add').addEventListener('click',()=>addPlayer($('add-preset').value));$('name').addEventListener('change',e=>{player().name=e.target.value.trim().slice(0,100)||'Player';refresh();});$('ai').addEventListener('change',e=>{player().ai=e.target.checked;refresh();});$('difficulty-player').addEventListener('change',e=>{player().difficulty=Number(e.target.value);refresh();});
@@ -886,21 +937,21 @@ $('save-point').addEventListener('click',()=>{checkpoint();refresh();});$('add-c
 $('game-difficulty').addEventListener('change',e=>{state.game.difficulty=Number(e.target.value);refresh();});$('start-era').addEventListener('change',e=>{state.game.startEra=Number(e.target.value);refresh();});$('game-era').addEventListener('change',e=>{const g=state.game;g.eraPoints=g.eraPoints.filter(q=>q.turn!==turn);g.eraPoints.push({turn,era:Number(e.target.value)});g.eraPoints.sort((a,b)=>a.turn-b.turn);refresh();});
 $('reset-rules').addEventListener('click',()=>{const s=currentScenario(state);if(s.id!==1){s.rules={...DEFAULT_RULES};refresh();}});
 $('total-techs').addEventListener('change',e=>{state.rules.totalTechs=integer(e.target.value,1,500);for(const p of state.players)for(const q of p.points)q.tech=Math.min(q.tech,state.rules.totalTechs);refresh();});
-$('reset').addEventListener('click',()=>{if(confirm('Reset all players and rules to defaults? Saved player presets will be retained.')){const custom=state.customPresets;state=freshProject();state.customPresets=custom||[];selected=1;turn=155;hidden.clear();refresh();}});
+$('reset').addEventListener('click',()=>{if(confirm('Reset all players and rules to defaults? Saved player presets will be retained.')){const custom=state.customPresets;storageBlocked=false;state=freshProject();state.customPresets=custom||[];selected=1;turn=155;hidden.clear();refresh();}});
 $('export').addEventListener('click',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));a.download='vp-supply-project.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);});$('import').addEventListener('change',async e=>{try{if(e.target.files[0])load(JSON.parse(await e.target.files[0].text()));}catch(err){alert(err.message);}e.target.value='';});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.select){selected=Number(d.select);render();}else if(d.visibility){const id=Number(d.visibility);hidden.has(id)?hidden.delete(id):hidden.add(id);render();}else if(d.duplicate){const p=state.players.find(p=>p.id===Number(d.duplicate));addPlayer(p.preset,p);}else if(d.remove){if(state.players.length<=1)return;state.players=state.players.filter(p=>p.id!==Number(d.remove));if(!state.players.some(p=>p.id===selected))selected=state.players[0].id;refresh();}else if(d.turn!==undefined)goto(d.turn);else if(d.deletePoint!==undefined){const t=Number(d.deletePoint);player().points=player().points.filter(q=>q.turn!==t);refresh();}else if(d.deleteCity!==undefined){checkpoint().cities.splice(Number(d.deleteCity),1);refresh();}
 });
 document.addEventListener('change',e=>{const el=e.target,d=el.dataset;
- if(['protectGuardhouseTech','protectTraitPopTech'].includes(d.popProtection)){currentScenario(state).rules[d.popProtection]=el.checked?1:0;refresh();}
- else if(d.navalRule){const s=currentScenario(state),field=NAVAL_FIELDS.find(([k])=>k===d.navalRule);if(field){const value=integer(el.value,field[2],field[3]);s.rules[field[0]]=d.navalRule==='gpLandPercent'?100-value:value;refresh();}}
- else if(d.policyRule){const s=currentScenario(state),field=POLICY_FIELDS.find(([k])=>k===d.policyRule);if(field){s.rules[field[0]]=integer(el.value,field[2],field[3]);refresh();}}
- else if(d.rule){const s=currentScenario(state);if(s.id===1)return;const field=RULE_FIELDS.find(([k])=>k===d.rule);if(field){s.rules[d.rule]=integer(el.value,field[2],field[3]);refresh();}}
+ if(['protectGuardhouseTech','protectTraitPopTech'].includes(d.popProtection)){editScenarioRules(r=>{r[d.popProtection]=el.checked?1:0;});}
+ else if(d.navalRule){const field=NAVAL_FIELDS.find(([k])=>k===d.navalRule);if(field)editScenarioRules(r=>{const value=integer(el.value,field[2],field[3]);r[field[0]]=d.navalRule==='gpLandPercent'?100-value:value;});}
+ else if(d.policyRule){const field=POLICY_FIELDS.find(([k])=>k===d.policyRule);if(field)editScenarioRules(r=>{r[field[0]]=integer(el.value,field[2],field[3]);});}
+ else if(d.rule){const field=RULE_FIELDS.find(([k])=>k===d.rule);if(field)editScenarioRules(r=>{r[d.rule]=integer(el.value,field[2],field[3]);});}
  else if(d.bonus){const s=checkpoint();toggleBonusFrom(player().points,s.turn,d.bonus,el.checked,$('bonus-checkpoint-only').checked);refresh();}
  else if(d.player){player()[d.player]=integer(el.value,-200,500);refresh();}
  else if(d.snapshot){const s=checkpoint();s[d.snapshot]=integer(el.value,el.type==='select-one'?0:Number(el.min),el.type==='select-one'?7:Number(el.max));if(d.snapshot==='gp')s.gp=evenGpSupply(s.gp);refresh();}
  else if(d.city!==undefined){const c=checkpoint().cities[Number(d.city)];c[d.field]=el.type==='checkbox'?el.checked:el.type==='number'?integer(el.value,Number(el.min),Number(el.max)):el.value.slice(0,100);refresh();}
 });
-try{const v=localStorage.getItem('vp-supply-v1');if(v){state=validate(JSON.parse(v));selected=state.players[0].id;}}catch{}
+try{const v=localStorage.getItem('vp-supply-v1');if(v){state=validate(JSON.parse(v));selected=state.players[0].id;}}catch(err){storageBlocked=true;storageWarning('Could not load browser storage: '+err.message+'. The previous data has not been overwritten. Automatic saving is paused until you import a valid project or reset. Export JSON to retain new work.');}
 initComparison();initPresetControls();$('show-custom-city').addEventListener('change',e=>$('city-table').classList.toggle('show-custom',e.target.checked));render();
 </script></body></html>

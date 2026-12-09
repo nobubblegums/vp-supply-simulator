@@ -2,6 +2,11 @@
 let view='within',compareMode='absolute',compareMetric='total',matrixId=2;
 function signed(v,digits=0){return v===null?'—':(v>0?'+':'')+v.toFixed(digits);}
 function formatNum(v,digits=1){return v===null?'—':v.toFixed(digits);}
+function editScenarioRules(change){
+ let s=currentScenario(state);
+ if(s.id===1){s=forkReference(state);if(!s){alert('All five scenario slots are occupied. Remove a proposal before modifying Current VP.');render();return false;}matrixId=s.id;}
+ change(s.rules);refresh();return true;
+}
 function renderScenarios(){
  const s=currentScenario(state),disabled=s.id===1?'disabled':'';
  $('scenario-list').innerHTML=state.scenarios.map(q=>'<div class="scenario-chip '+(q.id===s.id?'selected':'')+'"><button data-scenario="'+q.id+'" aria-label="Select '+esc(scenarioLabel(q))+'"><i style="background:'+q.color+'"></i>'+esc(scenarioLabel(q))+(q.id===1?' · reference':'')+'</button>'+(q.id===1?'':'<button data-remove-scenario="'+q.id+'" title="Remove proposal" aria-label="Remove '+esc(q.name)+'">×</button>')+'</div>').join('');
@@ -17,7 +22,7 @@ function renderScenarios(){
  $('protect-policy-tech').checked=!!s.rules.protectPolicyTech;
  $('protect-trait-tech').checked=!!s.rules.protectTraitTech;
  $('naval-fields').innerHTML=NAVAL_FIELDS.map(([k,l,min,max])=>number(l,k==='gpLandPercent'?100-s.rules[k]:s.rules[k],min,max,'data-naval-rule="'+k+'" '+(s.rules.navalSplit?'':'disabled'))).join('');
- $('reference-note').textContent=anyPolicyBoost(state.scenarios[0].rules)||state.scenarios[0].rules.reduceStartingSupply||state.scenarios[0].rules.protectBaseSupply||state.scenarios[0].rules.protectCityFlat||state.scenarios[0].rules.navalSplit||state.scenarios[0].rules.protectPolicyTech||state.scenarios[0].rules.protectTraitTech||state.scenarios[0].rules.protectGuardhouseTech||state.scenarios[0].rules.protectTraitPopTech?'Comparisons use '+scenarioLabel(state.scenarios[0])+' as the reference.'+(state.scenarios[0].rules.reduceStartingSupply?' Starting supply reduced by 5.':'')+(state.scenarios[0].rules.protectBaseSupply?' Base supply protection on.':'')+(state.scenarios[0].rules.protectCityFlat?' HandicapPerCitySupply protection on.':'')+(state.scenarios[0].rules.protectPolicyTech?' Flat policy penalty protection on.':'')+(state.scenarios[0].rules.protectTraitTech?' Flat trait penalty protection on.':'')+(state.scenarios[0].rules.protectGuardhouseTech?' Population policy penalty protection on.':'')+(state.scenarios[0].rules.protectTraitPopTech?' Population trait penalty protection on.':''):'Base VP coefficients remain protected. The policy boost proposal and naval separation are independent optional overlays.';
+ $('reference-note').textContent='Current VP is an immutable reference. Editing its scenario rules creates Current VP (Modified). Shared player and game inputs still affect every scenario.';
  $('within-view').hidden=view!=='within';$('comparison-view').hidden=view!=='compare';
  $('view-within').classList.toggle('primary',view==='within');$('view-compare').classList.toggle('primary',view==='compare');
 }
@@ -76,14 +81,14 @@ function exportReport(){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out.join('\n')],{type:'text/csv'}));a.download='vp-supply-comparison.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
 function initComparison(){
- $('protect-policy-tech').addEventListener('change',e=>{currentScenario(state).rules.protectPolicyTech=e.target.checked?1:0;refresh();});
- $('protect-trait-tech').addEventListener('change',e=>{currentScenario(state).rules.protectTraitTech=e.target.checked?1:0;refresh();});
- $('naval-split').addEventListener('change',e=>{currentScenario(state).rules.navalSplit=e.target.checked?1:0;refresh();});
- for(const [preset,k] of Object.entries(POLICY_BOOST_KEYS))$('boost-'+preset.toLowerCase()).addEventListener('change',e=>{const r=currentScenario(state).rules;for(const [p,key] of Object.entries(POLICY_BOOST_KEYS))r[key]=policyEnabled(r,p)?1:0;r.policyBoosts=0;r[k]=e.target.checked?1:0;refresh();});
- $('protect-base-supply').addEventListener('change',e=>{currentScenario(state).rules.protectBaseSupply=e.target.checked?1:0;refresh();});
- $('protect-city-flat').addEventListener('change',e=>{currentScenario(state).rules.protectCityFlat=e.target.checked?1:0;refresh();});
- $('reduce-starting-supply').addEventListener('change',e=>{currentScenario(state).rules.reduceStartingSupply=e.target.checked?1:0;refresh();});
- for(const [id,k1,k2] of [['protect-flat-group','protectPolicyTech','protectTraitTech'],['protect-pop-group','protectGuardhouseTech','protectTraitPopTech']])$(id).addEventListener('change',e=>{const r=currentScenario(state).rules;r[k1]=r[k2]=e.target.checked?1:0;refresh();});
+ $('protect-policy-tech').addEventListener('change',e=>editScenarioRules(r=>{r.protectPolicyTech=e.target.checked?1:0;}));
+ $('protect-trait-tech').addEventListener('change',e=>editScenarioRules(r=>{r.protectTraitTech=e.target.checked?1:0;}));
+ $('naval-split').addEventListener('change',e=>editScenarioRules(r=>{r.navalSplit=e.target.checked?1:0;}));
+ for(const [preset,k] of Object.entries(POLICY_BOOST_KEYS))$('boost-'+preset.toLowerCase()).addEventListener('change',e=>editScenarioRules(r=>{for(const [p,key] of Object.entries(POLICY_BOOST_KEYS))r[key]=policyEnabled(r,p)?1:0;r.policyBoosts=0;r[k]=e.target.checked?1:0;}));
+ $('protect-base-supply').addEventListener('change',e=>editScenarioRules(r=>{r.protectBaseSupply=e.target.checked?1:0;}));
+ $('protect-city-flat').addEventListener('change',e=>editScenarioRules(r=>{r.protectCityFlat=e.target.checked?1:0;}));
+ $('reduce-starting-supply').addEventListener('change',e=>editScenarioRules(r=>{r.reduceStartingSupply=e.target.checked?1:0;}));
+ for(const [id,k1,k2] of [['protect-flat-group','protectPolicyTech','protectTraitTech'],['protect-pop-group','protectGuardhouseTech','protectTraitPopTech']])$(id).addEventListener('change',e=>editScenarioRules(r=>{r[k1]=r[k2]=e.target.checked?1:0;}));
  $('view-within').addEventListener('click',()=>{view='within';render();});
  $('view-compare').addEventListener('click',()=>{view='compare';render();});
  $('scenario-add').addEventListener('click',()=>newScenario(false));$('scenario-copy').addEventListener('click',()=>newScenario(true));

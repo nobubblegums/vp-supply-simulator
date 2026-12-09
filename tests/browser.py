@@ -15,15 +15,11 @@ with sync_playwright() as pw:
     assert page.locator('#development-timeline-section').get_attribute('open') is None
     assert page.locator('#bonus-groups h3').all_text_contents()==['Common buildings','Coastal buildings','Policies','Wonders (one per player)','Faith buildings / beliefs','Unique buildings (optional)']
     assert page.locator('#chart path').count()==3
-    assert page.locator('[data-scenario]').count()==5
-    assert 'OnlyProgressFlatCitySupply' in page.locator('[data-scenario="6"]').inner_text()
+    assert page.locator('[data-scenario]').count()==4
     assert 'cities' in page.locator('#chart-legend').inner_text()
     assert 'pop' in page.locator('#chart-legend').inner_text()
     assert page.locator('#snapshot-fields + .snapshot-chart-options #peace').count()==1
-    page.locator('[data-scenario="6"]').click()
-    assert page.locator('#boost-progress').is_checked()
-    assert not page.locator('#boost-tradition').is_checked()
-    assert not page.locator('#boost-authority').is_checked()
+    assert page.locator('[data-scenario="1"]').inner_text().startswith('Current VP')
     page.locator('[data-scenario="1"]').click()
     page.get_by_text('Selected scenario balance coefficients',exact=True).click()
     assert not page.locator('#protect-policy-tech').is_checked()
@@ -62,7 +58,10 @@ with sync_playwright() as pw:
     page.locator('[data-select="1"]').click()
     assert not page.locator('#boost-tradition').is_checked()
     page.locator('#boost-tradition').check()
-    assert 'Current VP + Tradition boost' in page.locator('[data-scenario="1"]').inner_text()
+    assert 'Current VP (Modified)' in page.locator('[data-scenario="6"]').inner_text()
+    assert page.locator('[data-scenario]').count()==5
+    assert page.evaluate('JSON.parse(window._saved).scenarios[0].rules.policyBoosts')==0
+    assert page.evaluate('JSON.parse(window._saved).activeScenarioId')==6
     page.locator('#boost-tradition').uncheck()
     page.locator('#naval-split').check()
     assert 'Land supply' in page.locator('#kpis').inner_text()
@@ -81,7 +80,7 @@ with sync_playwright() as pw:
     page.locator('[data-naval-rule="gpLandPercent"]').fill('30')
     page.locator('[data-naval-rule="gpLandPercent"]').press('Tab')
     assert page.locator('[data-naval-rule="gpLandPercent"]').input_value()=='30'
-    assert page.evaluate('JSON.parse(window._saved).scenarios[0].rules.gpLandPercent')==70
+    assert page.evaluate('JSON.parse(window._saved).scenarios.find(s=>s.id===6).rules.gpLandPercent')==70
     page.locator('[data-naval-rule="navalBase"]').fill('4')
     page.locator('[data-naval-rule="navalBase"]').press('Tab')
     assert page.locator('[data-naval-rule="navalBase"]').input_value()=='4'
@@ -97,10 +96,12 @@ with sync_playwright() as pw:
     assert page.locator('#protect-base-supply').is_checked()
     assert page.locator('#protect-city-flat').is_checked()
     assert page.locator('#reduce-starting-supply').is_checked()
-    assert page.locator('#protect-flat-group').evaluate('(el)=>el.indeterminate')
+    assert not page.locator('#protect-flat-group').is_checked()
+    assert not page.locator('#protect-flat-group').evaluate('(el)=>el.indeterminate')
     page.locator('#protect-flat-group').check()
     assert page.locator('#protect-trait-tech').is_checked()
     page.locator('#protect-trait-tech').uncheck()
+    page.locator('#protect-policy-tech').uncheck()
     assert not page.locator('#boost-progress').is_checked()
     page.locator('#boost-progress').check()
     assert not page.locator('#boost-tradition').is_checked()

@@ -11,7 +11,9 @@ const number=(label,value,min,max,attr,step=1)=>`<label class="field"><span>${es
 const select=(label,items,sel,attr)=>`<label class="field"><span>${esc(label)}</span><select ${attr}>${items.map(([v,l])=>option(v,l,sel)).join('')}</select></label>`;
 const row=(label,value,cls='')=>`<div class="break-row ${cls}"><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`;
 function checkpoint(){const p=player();let s=p.points.find(q=>q.turn===turn);if(!s){s=sNow();p.points.push(s);p.points.sort((a,b)=>a.turn-b.turn);}return s;}
-function save(){try{localStorage.setItem('vp-supply-v1',JSON.stringify(state));}catch{}}
+let storageBlocked=false;
+function storageWarning(message){const el=$('storage-warning');el.textContent=message;el.hidden=!message;}
+function save(){if(storageBlocked)return;try{localStorage.setItem('vp-supply-v1',JSON.stringify(state));storageWarning('');}catch{storageWarning('Browser storage could not save this project. Export a JSON backup to keep your changes.');}}
 function refresh(){save();render();}
 function capacityLabel(a){return a.split?a.landTotal+' | '+a.navalTotal:String(a.total);}
 function renderPlayers(){
@@ -29,7 +31,7 @@ function renderChart(){
  $('land-chart-title').hidden=!split;
  $('land-chart-title').textContent=metric==='total'?'Land supply':metric==='perCity'?'Land supply per city':metric==='perPop'?'Land supply per 100 citizens':'Land supply lost to technology';
  $('naval-chart-section').hidden=!split;
- $('metric-note').textContent=metric==='perCity'?'City-derived supply per owned city; includes handicap per-city supply, excludes starting, GP and global flat policy supply.':metric==='techReduction'?'Final supply lost to technology penalties, with other inputs fixed.':split?'Land and naval pools are separate, with independent vertical scales.':'';
+ $('metric-note').textContent=metric==='perCity'?'Net city-derived supply per owned city; includes handicap per-city supply, excludes starting, GP and global flat policy supply. Negative manual modifiers can make this net contribution negative.':metric==='techReduction'?'Final supply lost to technology penalties, with other inputs fixed.':split?'Land and naval pools are separate, with independent vertical scales.':'';
  const series=data.flatMap(({p,results})=>[{p,kind:'main',vals:results.map((a,t)=>value(a,p,t))},...(showPeace?[{p,kind:'peace',vals:results.map(a=>split?a.landBeforeWar:a.beforeWar)}]:[])]);
  drawSupplyChart($('chart'),series,turns);
  if(split)drawSupplyChart($('naval-chart'),data.map(({p,results})=>({p,kind:'main',vals:results.map(a=>a.navalTotal)})),turns);
@@ -118,7 +120,7 @@ function renderEditor(){
 function renderGame(){
  $('game-difficulty').innerHTML=DIFFICULTIES.map((x,i)=>option(i,x,state.game.difficulty)).join('');$('start-era').innerHTML=ERAS.map((x,i)=>option(i,x,state.game.startEra)).join('');$('game-era').innerHTML=ERAS.map((x,i)=>option(i,x,gameEra(state.game,turn))).join('');
  $('total-techs').value=state.rules.totalTechs;
- const s=currentScenario(state),r=activeRules(),disabled=s.id===1?'disabled':'';
+ const s=currentScenario(state),r=activeRules(),disabled='';
  $('rule-fields').innerHTML=RULE_FIELDS.filter(([k])=>k!=='totalTechs').map(([k,l,min,max])=>k==='cityPenaltyMode'?select(l,[[0,'All supply (divisor)'],[1,'Population rate (percentage points)']],r[k],'data-rule="'+k+'" '+disabled):k==='techStartEra'?select(l,ERAS.map((e,i)=>[i,e]),r[k],'data-rule="'+k+'" '+disabled):k==='countAllCities'?select(l,[[0,'Effective cities'],[1,'All cities']],r[k],'data-rule="'+k+'" '+disabled):number(l,r[k],min,max,'data-rule="'+k+'" '+disabled)).join('');
  $('reset-rules').disabled=s.id===1;
 }
@@ -145,7 +147,7 @@ function validate(x){
  validateCustomPresets(x,validate);
  x.nextId=Math.max(...ids)+1;return x;
 }
-function load(x){state=validate(x);selected=state.players[0].id;hidden.clear();turn=clamp(turn,0,state.game.turns);refresh();}
+function load(x){state=validate(x);storageBlocked=false;selected=state.players[0].id;hidden.clear();turn=clamp(turn,0,state.game.turns);refresh();}
 $('timeline').addEventListener('input',e=>goto(e.target.value));$('turn-number').addEventListener('change',e=>goto(e.target.value));for(const id of ['chart','naval-chart'])$(id).addEventListener('click',e=>{const svg=$(id),pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform(svg.getScreenCTM().inverse());goto((p.x-55)/823*state.game.turns);});
 $('metric').addEventListener('change',e=>{metric=e.target.value;renderChart();});$('peace').addEventListener('change',renderChart);
 $('add').addEventListener('click',()=>addPlayer($('add-preset').value));$('name').addEventListener('change',e=>{player().name=e.target.value.trim().slice(0,100)||'Player';refresh();});$('ai').addEventListener('change',e=>{player().ai=e.target.checked;refresh();});$('difficulty-player').addEventListener('change',e=>{player().difficulty=Number(e.target.value);refresh();});
@@ -154,20 +156,20 @@ $('save-point').addEventListener('click',()=>{checkpoint();refresh();});$('add-c
 $('game-difficulty').addEventListener('change',e=>{state.game.difficulty=Number(e.target.value);refresh();});$('start-era').addEventListener('change',e=>{state.game.startEra=Number(e.target.value);refresh();});$('game-era').addEventListener('change',e=>{const g=state.game;g.eraPoints=g.eraPoints.filter(q=>q.turn!==turn);g.eraPoints.push({turn,era:Number(e.target.value)});g.eraPoints.sort((a,b)=>a.turn-b.turn);refresh();});
 $('reset-rules').addEventListener('click',()=>{const s=currentScenario(state);if(s.id!==1){s.rules={...DEFAULT_RULES};refresh();}});
 $('total-techs').addEventListener('change',e=>{state.rules.totalTechs=integer(e.target.value,1,500);for(const p of state.players)for(const q of p.points)q.tech=Math.min(q.tech,state.rules.totalTechs);refresh();});
-$('reset').addEventListener('click',()=>{if(confirm('Reset all players and rules to defaults? Saved player presets will be retained.')){const custom=state.customPresets;state=freshProject();state.customPresets=custom||[];selected=1;turn=155;hidden.clear();refresh();}});
+$('reset').addEventListener('click',()=>{if(confirm('Reset all players and rules to defaults? Saved player presets will be retained.')){const custom=state.customPresets;storageBlocked=false;state=freshProject();state.customPresets=custom||[];selected=1;turn=155;hidden.clear();refresh();}});
 $('export').addEventListener('click',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));a.download='vp-supply-project.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);});$('import').addEventListener('change',async e=>{try{if(e.target.files[0])load(JSON.parse(await e.target.files[0].text()));}catch(err){alert(err.message);}e.target.value='';});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.select){selected=Number(d.select);render();}else if(d.visibility){const id=Number(d.visibility);hidden.has(id)?hidden.delete(id):hidden.add(id);render();}else if(d.duplicate){const p=state.players.find(p=>p.id===Number(d.duplicate));addPlayer(p.preset,p);}else if(d.remove){if(state.players.length<=1)return;state.players=state.players.filter(p=>p.id!==Number(d.remove));if(!state.players.some(p=>p.id===selected))selected=state.players[0].id;refresh();}else if(d.turn!==undefined)goto(d.turn);else if(d.deletePoint!==undefined){const t=Number(d.deletePoint);player().points=player().points.filter(q=>q.turn!==t);refresh();}else if(d.deleteCity!==undefined){checkpoint().cities.splice(Number(d.deleteCity),1);refresh();}
 });
 document.addEventListener('change',e=>{const el=e.target,d=el.dataset;
- if(['protectGuardhouseTech','protectTraitPopTech'].includes(d.popProtection)){currentScenario(state).rules[d.popProtection]=el.checked?1:0;refresh();}
- else if(d.navalRule){const s=currentScenario(state),field=NAVAL_FIELDS.find(([k])=>k===d.navalRule);if(field){const value=integer(el.value,field[2],field[3]);s.rules[field[0]]=d.navalRule==='gpLandPercent'?100-value:value;refresh();}}
- else if(d.policyRule){const s=currentScenario(state),field=POLICY_FIELDS.find(([k])=>k===d.policyRule);if(field){s.rules[field[0]]=integer(el.value,field[2],field[3]);refresh();}}
- else if(d.rule){const s=currentScenario(state);if(s.id===1)return;const field=RULE_FIELDS.find(([k])=>k===d.rule);if(field){s.rules[d.rule]=integer(el.value,field[2],field[3]);refresh();}}
+ if(['protectGuardhouseTech','protectTraitPopTech'].includes(d.popProtection)){editScenarioRules(r=>{r[d.popProtection]=el.checked?1:0;});}
+ else if(d.navalRule){const field=NAVAL_FIELDS.find(([k])=>k===d.navalRule);if(field)editScenarioRules(r=>{const value=integer(el.value,field[2],field[3]);r[field[0]]=d.navalRule==='gpLandPercent'?100-value:value;});}
+ else if(d.policyRule){const field=POLICY_FIELDS.find(([k])=>k===d.policyRule);if(field)editScenarioRules(r=>{r[field[0]]=integer(el.value,field[2],field[3]);});}
+ else if(d.rule){const field=RULE_FIELDS.find(([k])=>k===d.rule);if(field)editScenarioRules(r=>{r[d.rule]=integer(el.value,field[2],field[3]);});}
  else if(d.bonus){const s=checkpoint();toggleBonusFrom(player().points,s.turn,d.bonus,el.checked,$('bonus-checkpoint-only').checked);refresh();}
  else if(d.player){player()[d.player]=integer(el.value,-200,500);refresh();}
  else if(d.snapshot){const s=checkpoint();s[d.snapshot]=integer(el.value,el.type==='select-one'?0:Number(el.min),el.type==='select-one'?7:Number(el.max));if(d.snapshot==='gp')s.gp=evenGpSupply(s.gp);refresh();}
  else if(d.city!==undefined){const c=checkpoint().cities[Number(d.city)];c[d.field]=el.type==='checkbox'?el.checked:el.type==='number'?integer(el.value,Number(el.min),Number(el.max)):el.value.slice(0,100);refresh();}
 });
-try{const v=localStorage.getItem('vp-supply-v1');if(v){state=validate(JSON.parse(v));selected=state.players[0].id;}}catch{}
+try{const v=localStorage.getItem('vp-supply-v1');if(v){state=validate(JSON.parse(v));selected=state.players[0].id;}}catch(err){storageBlocked=true;storageWarning('Could not load browser storage: '+err.message+'. The previous data has not been overwritten. Automatic saving is paused until you import a valid project or reset. Export JSON to retain new work.');}
 initComparison();initPresetControls();$('show-custom-city').addEventListener('change',e=>$('city-table').classList.toggle('show-custom',e.target.checked));render();
