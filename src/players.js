@@ -6,8 +6,8 @@ const PRESETS={
  Authority:{counts:[1,4,6,9,12,14,15,16,16],pops:[3,16,36,63,96,126,165,208,235],tech:[1,9,20,31,43,55,67,76,82],units:[2,12,18,25,32,39,45,51,55]}
 };
 const PLAYER_FIELDS=[['traitBase','Trait base supply'],['traitCity','Trait flat per city'],['traitPop','Trait population rate (%)'],['traitPuppet','Trait puppet modifier (pp)'],['handicapBase','Extra handicap base'],['handicapCity','Extra handicap per city'],['handicapPop','Extra handicap population rate (pp)'],['handicapEraFlat','Handicap flat per global era'],['handicapPct','Handicap final modifier (pp)'],['handicapEraPct','Handicap modifier per global era (pp)']];
-const SNAP_FIELDS=[['tech','Technologies known',0,500],['era','Player era',0,7],['policyFlat','Policy / other global flat supply',-100,200],['policyPop','Policy / other global population rate (pp)',-100,200],['globalFlat','Building global flat per city',-100,200],['globalPop','Building global population rate (pp)',-100,200],['puppetChange','Other puppet modifier (pp)',-100,200],['gp','Accumulated GP supply',0,200],['units','Military units',0,1000],['free','Supply-free units',0,1000],['weariness','Highest war weariness (%)',0,100]];
-function makePlayer(preset,id,game,rules){
+const SNAP_FIELDS=[['tech','Technologies known',0,500],['era','Player era',0,7],['policyFlat','Other global flat supply (manual)',-100,200],['policyPop','Other global population rate (pp, manual)',-100,200],['globalFlat','Other global flat per city (manual)',-100,200],['globalPop','Other global population rate (pp, manual)',-100,200],['puppetChange','Other puppet modifier (pp)',-100,200],['gp','Accumulated GP supply',0,200],['units','Military units',0,1000],['free','Supply-free units',0,1000],['weariness','Highest war weariness (%)',0,100]];
+function makePlayer(preset,id,game,rules,legacy=false){
  const p={id,name:preset,preset,color:COLORS[(id-1)%COLORS.length],ai:false,difficulty:-1,points:[]};
  PLAYER_FIELDS.forEach(([k])=>p[k]=0);
  const data=PRESETS[preset]||PRESETS.Tradition;
@@ -21,9 +21,9 @@ function makePlayer(preset,id,game,rules){
    const coast=j%3===0; const age=i-(p.points.findIndex(q=>q.cities.some(c=>c.id===j+1))<0?i:p.points.findIndex(q=>q.cities.some(c=>c.id===j+1)));
    // Approximate acquisition schedule for +1 Barracks, Armory, Academy, Lighthouse, Harbor, Seaport, Stable.
    const flat=(i>=1&&age>=0?1:0)+(i>=3&&age>=1?1:0)+(i>=5&&age>=1?1:0)+(coast&&i>=1?1:0)+(coast&&i>=3&&age>=1?1:0)+(coast&&i>=5&&age>=1?1:0)+(j%2===0&&i>=3&&age>=1?1:0)+(j===0&&i>=3?3:0);
-   cities.push({id:j+1,name:j===0?'Capital':`City ${j+1}`,pop:Math.max(1,cp),flat,rate:0,puppet:preset==='Authority'&&i>=3&&j>=n-2,ignore:false});
+   cities.push({id:j+1,name:j===0?'Capital':`City ${j+1}`,pop:Math.max(1,cp),flat:legacy?flat:0,rate:0,...(legacy?{}:{coastal:coast}),puppet:preset==='Authority'&&i>=3&&j>=n-2,ignore:false});
   }
-  p.points.push({turn:Math.round(START_TURNS[i]/400*game.turns),era:Math.max(game.startEra,Math.min(i,7)),tech:Math.max(0,Math.round(data.tech[i]/82*rules.totalTechs)),policyFlat:preset==='Authority'&&i>=2?5:0,policyPop:0,globalFlat:0,globalPop:0,puppetChange:0,gp:Math.max(0,i-2)*(preset==='Authority'?2:1),units:data.units[i],free:0,weariness:preset==='Authority'?[0,5,20,35,0,45,10,25,0][i]:0,cities});
+  p.points.push({turn:Math.round(START_TURNS[i]/400*game.turns),era:Math.max(game.startEra,Math.min(i,7)),tech:Math.max(0,Math.round(data.tech[i]/82*rules.totalTechs)),policyFlat:legacy&&preset==='Authority'&&i>=2?5:0,policyPop:0,globalFlat:0,globalPop:0,puppetChange:0,gp:Math.max(0,i-2)*(preset==='Authority'?2:1),units:data.units[i],free:0,weariness:preset==='Authority'?[0,5,20,35,0,45,10,25,0][i]:0,cities,...(legacy?{}:{bonuses:presetBonuses(preset,i)})});
  }
  return p;
 }

@@ -1,6 +1,9 @@
 /* Pure major-civilization supply calculation. Math.trunc matches signed C++ integer division. */
 const div=(a,b)=>Math.trunc(a/b), clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function supply(r,g,p,s,globalEra){
+ // Named bonuses are resolved once per snapshot; manual values remain additive residuals.
+ const named=resolveBonuses(s);
+ s={...s,policyFlat:s.policyFlat+named.policyFlat,policyPop:s.policyPop+named.policyPop,cities:s.cities.map((c,i)=>({...c,flat:c.flat+named.cities[i].flat,rate:c.rate+named.cities[i].rate}))};
  const d=p.difficulty===-1?g.difficulty:p.difficulty;
  const ai=p.ai; const normal=!(ai&&p.difficulty===-1);
  const hBase=(normal?BASES[d]:0)+(ai?AI_BASES[g.difficulty]:0)+p.handicapBase+(r.baseOffset||0);
@@ -37,5 +40,5 @@ function supply(r,g,p,s,globalEra){
  const weariness=div(clamp(s.weariness,0,100)*clamp(r.wearinessCap,0,100),100);
  const total=Math.max(0,div(beforeWar*(100-weariness),100));
  const used=s.units-s.free,excess=Math.max(0,used-total);
- return {tech,techForPenalty,flatDiv,popDiv,baseGross,base,flatGross,flat,popGross,popAfterCity,populationPenaltyBps,population,flatParts,popParts,subtotal,effective,cityDiv,afterCity,difficultyPct,beforeWar,weariness,total,used,excess,headroom:total-used,production:Math.min(r.productionCap,excess*r.productionPerUnit),growth:Math.min(r.growthCap,excess*r.growthPerUnit),unitCost:div(s.weariness*r.wearinessCost,100),pop:s.cities.reduce((a,c)=>a+c.pop,0),hBase,hCity,hPop};
+ return {named,tech,techForPenalty,flatDiv,popDiv,baseGross,base,flatGross,flat,popGross,popAfterCity,populationPenaltyBps,population,flatParts,popParts,subtotal,effective,cityDiv,afterCity,difficultyPct,beforeWar,weariness,total,used,excess,headroom:total-used,production:Math.min(r.productionCap,excess*r.productionPerUnit),growth:Math.min(r.growthCap,excess*r.growthPerUnit),unitCost:div(s.weariness*r.wearinessCost,100),pop:s.cities.reduce((a,c)=>a+c.pop,0),hBase,hCity,hPop};
 }

@@ -1,0 +1,21 @@
+/* Player-level supply toggles are attached to a timeline checkpoint, not a city. */
+function renderBonuses(s){
+ const active=new Set(s.bonuses||[]),resolved=resolveBonuses(s),replaced=new Set([...active].map(id=>BONUS_CATALOG[id]?.replaces).filter(Boolean));
+ const raw=new Map(resolved.details.map(d=>[d.id,d]));
+ const cap=capitalIndex(s),capital=cap>=0?s.cities[cap].name:'No cities';
+ $('bonus-summary').textContent=active.size+' active · '+s.cities.filter(c=>c.coastal).length+' coastal / '+s.cities.length+' cities · wonder host: '+capital;
+ $('legacy-bonus-note').hidden=!s.legacyBonuses;
+ $('bonus-groups').innerHTML=BONUS_GROUPS.map(([group,scope,items],i)=>{
+  const body=items.map(b=>{
+   const d=raw.get(b.id),amount=(b.flat?'+'+b.flat+' flat':'')+(b.rate?'+'+b.rate+'% population':'');
+   const suffix=scope==='policy'?'player-wide':scope==='capital'?'once, in capital':scope==='coastal'?'per coastal city':'per city';
+   const effect=replaced.has(b.id)?'Replaced by unique building':d?(scope==='policy'?'Active':d.count+' eligible '+(d.count===1?'city':'cities')):'';
+   return '<label class="bonus-option"><input type="checkbox" data-bonus="'+b.id+'" '+(active.has(b.id)?'checked':'')+'><span><b>'+esc(b.name)+'</b><small>'+esc(amount+' · '+suffix+(b.replaces?' · replaces '+BONUS_CATALOG[b.replaces].name:''))+'</small>'+(effect?'<small class="bonus-effect">'+esc(effect)+'</small>':'')+'</span></label>';
+  }).join('');
+  return '<section class="bonus-group"><h3>'+esc(group)+'</h3><div class="bonus-options">'+body+'</div></section>';
+ }).join('');
+ $('named-source-detail').innerHTML=resolved.details.length?resolved.details.map(d=>{
+  const b=BONUS_CATALOG[d.id];const amount=b.scope==='policy'?(d.flat?'+'+d.flat+' flat':'+'+d.rate+'% rate'):(d.flat?'+'+d.flat+' flat':'+'+Number((d.pop||0).toFixed(2))+' from population');
+  return row(b.name,amount);
+ }).join(''):'<p class="small muted">No named bonuses at this checkpoint.</p>';
+}

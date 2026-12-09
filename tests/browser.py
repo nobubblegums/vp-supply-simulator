@@ -15,7 +15,7 @@ with sync_playwright() as pw:
     page.screenshot(path='/mnt/data/vp-supply-preview.png')
     page.locator('#turn-number').fill('200');page.locator('#turn-number').press('Enter')
     assert page.locator('#turn-label').inner_text().startswith('Turn 200')
-    page.locator('[data-snapshot="policyFlat"]').fill('25');page.locator('[data-snapshot="policyFlat"]').press('Tab')
+    page.get_by_text('Other global supply adjustments (manual)',exact=True).click();page.locator('[data-snapshot="policyFlat"]').fill('25');page.locator('[data-snapshot="policyFlat"]').press('Tab')
     assert page.locator('#checkpoint-status').inner_text()=='Saved checkpoint'
     assert page.locator('[data-snapshot="policyFlat"]').input_value()=='25'
     page.locator('#add-city').click();assert page.locator('#cities tr').count()==5
