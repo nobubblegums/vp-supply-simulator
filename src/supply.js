@@ -24,17 +24,20 @@ function supply(r,g,p,s,globalEra){
  let popParts={Base:0,Traits:0,Buildings:0,Policies:0,Puppets:0};
  for(const [i,c] of s.cities.entries()){
   const weight=c.puppet?r.puppetPercent+p.traitPuppet+s.puppetChange:100;
-  const f=(hCity+p.traitCity+s.globalFlat+c.flat)*weight;
+  const flatRate=hCity+p.traitCity+s.globalFlat+c.flat;
+  const f=flatRate*weight;
+  // The trait's extra puppet weighting is a marginal contribution, not the whole puppet's supply.
+  const ordinaryWeight=weight-(c.puppet&&r.protectTraitTech?Math.max(0,p.traitPuppet):0);
   const rate=hPop+p.traitPop+s.policyPop+s.globalPop+c.rate;
   const pop=div(c.pop*weight*rate,100);
   // Protect positive selected population contributions before the city-rate penalty.
-  const exemptRate=(r.protectTraitPopTech?Math.max(0,p.traitPop):0)+(i===guardhouseIndex?guardhouseRate:0);
+  const exemptRate=(r.protectTraitTech||r.protectTraitPopTech?Math.max(0,p.traitPop):0)+(i===guardhouseIndex?guardhouseRate:0);
   const ordinaryRate=rate-exemptRate;
-  const exempt100=exemptRate?Math.min(Math.max(0,pop),Math.max(0,pop-div(c.pop*weight*ordinaryRate,100))):0;
-  const adjusted=r.cityPenaltyMode===1?exempt100+div(c.pop*weight*Math.max(0,ordinaryRate*100-populationPenaltyBps),10000):pop;
+  const exempt100=exemptRate||ordinaryWeight!==weight?Math.min(Math.max(0,pop),Math.max(0,pop-div(c.pop*ordinaryWeight*ordinaryRate,100))):0;
+  const adjusted=r.cityPenaltyMode===1?exempt100+div(c.pop*ordinaryWeight*Math.max(0,ordinaryRate*100-populationPenaltyBps),10000):pop;
   flat100+=f;pop100+=pop;popAfterCity100+=adjusted;protectedPop100+=exempt100;
-  // Flat trait protection is independent of population trait protection.
-  traitFlat100+=Math.max(0,p.traitCity*weight);
+  // Remove both trait effects in one counterfactual to avoid counting their interaction twice.
+  if(r.protectTraitTech)traitFlat100+=Math.max(0,f-(flatRate-Math.max(0,p.traitCity))*ordinaryWeight);
   if(c.puppet){flatParts.Puppets+=f/100;popParts.Puppets+=pop/100;}
   else{flatParts.CityCount+=hCity;flatParts.Traits+=p.traitCity;flatParts.Buildings+=s.globalFlat+c.flat-named.progressFlat;flatParts.Policies+=named.progressFlat;
    popParts.Base+=c.pop*hPop/100;popParts.Traits+=c.pop*p.traitPop/100;popParts.Policies+=c.pop*s.policyPop/100;popParts.Buildings+=c.pop*(s.globalPop+c.rate)/100;}
