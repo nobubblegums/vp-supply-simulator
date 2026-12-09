@@ -23,25 +23,38 @@ function newScenario(duplicate){
  state.scenarios.push(q);state.activeScenarioId=id;matrixId=id;refresh();
 }
 function comparisonData(){return state.scenarios.map(s=>({s,players:state.players.map(p=>Array.from({length:state.game.turns+1},(_,t)=>scenarioResult(state,s,p,t)))}));}
-function renderComparison(){
- const data=comparisonData(),baseline=data[0],turns=state.game.turns;
- $('compare-split-note').textContent=['landTotal','navalTotal'].includes(compareMetric)?'Only scenarios with naval separation have defined land/naval pools. Difference and percent modes require a split reference; use Absolute to compare otherwise.':'Combined supply is the sum of separate pools when naval separation is enabled.';
- const values=data.map(x=>x.players.map((a,i)=>a.map((v,t)=>relativeValue(v[compareMetric],baseline.players[i][t][compareMetric],compareMode))));
+function comparisonCharts(data,baseline,turns,key,mode){
+ const values=data.map(x=>x.players.map((a,i)=>a.map((v,t)=>relativeValue(v[key],baseline.players[i][t][key],mode))));
  let lo=0,hi=0;for(const a of values)for(const b of a)for(const v of b)if(v!==null){lo=Math.min(lo,v);hi=Math.max(hi,v);}
  const step=Math.max(1,Math.ceil((hi-lo)/25)*5),min=Math.floor(lo/step)*step,max=Math.max(min+step,Math.ceil(hi/step)*step);
- $('compare-legend').innerHTML=data.map(({s})=>'<span><i style="background:'+s.color+'"></i>'+esc(scenarioLabel(s))+'</span>').join('');
  const w=460,h=195,L=44,R=12,T=16,B=28,x=t=>L+(w-L-R)*t/turns,y=v=>T+(h-T-B)*(1-(v-min)/(max-min));
- $('compare-charts').innerHTML=state.players.map((p,i)=>{
+ return state.players.map((p,i)=>{
   let svg='';
   state.game.eraPoints.forEach((q,j)=>{const end=state.game.eraPoints[j+1]?.turn??turns;if(end>q.turn)svg+='<rect x="'+x(q.turn)+'" y="'+T+'" width="'+(x(end)-x(q.turn))+'" height="'+(h-T-B)+'" fill="'+(j%2?'#253348':'#1c2736')+'" opacity=".55"/>';});
-  for(let v=min;v<=max;v+=step)svg+='<line x1="'+L+'" x2="'+(w-R)+'" y1="'+y(v)+'" y2="'+y(v)+'" class="gridline"/><text x="'+(L-5)+'" y="'+(y(v)+4)+'" text-anchor="end">'+v+(compareMode==='percent'?'%':'')+'</text>';
+  for(let v=min;v<=max;v+=step)svg+='<line x1="'+L+'" x2="'+(w-R)+'" y1="'+y(v)+'" y2="'+y(v)+'" class="gridline"/><text x="'+(L-5)+'" y="'+(y(v)+4)+'" text-anchor="end">'+v+(mode==='percent'?'%':'')+'</text>';
   for(let t=0;t<=turns;t+=Math.max(1,Math.round(turns/4)))svg+='<text x="'+x(t)+'" y="'+(h-8)+'" text-anchor="middle">'+t+'</text>';
-  data.forEach(({s},j)=>{let pen=false,path='';values[j][i].forEach((v,t)=>{if(v===null){pen=false;return;}path+=(pen?'L':'M')+x(t).toFixed(2)+','+y(v).toFixed(2)+' ';pen=true;});svg+='<path d="'+path+'" stroke="'+s.color+'" stroke-width="2" fill="none" vector-effect="non-scaling-stroke"/>';});
+  data.forEach(({s},j)=>{let pen=false,path='';values[j][i].forEach((v,t)=>{if(v===null){pen=false;return;}path+=(pen?'L':'M')+x(t).toFixed(2)+','+y(v).toFixed(2)+' ';pen=true;});if(path)svg+='<path d="'+path+'" stroke="'+s.color+'" stroke-width="2" fill="none" vector-effect="non-scaling-stroke"/>';});
   svg+='<line x1="'+x(turn)+'" x2="'+x(turn)+'" y1="'+T+'" y2="'+(h-B)+'" stroke="#fff" opacity=".6" stroke-dasharray="3 4"/>';
   return '<article class="comparison-chart"><b>'+esc(p.name)+'</b><svg data-compare-player="'+p.id+'" viewBox="0 0 '+w+' '+h+'" role="img" aria-label="Scenario comparison for '+esc(p.name)+'">'+svg+'</svg></article>';
  }).join('');
+}
+function renderComparison(){
+ const data=comparisonData(),baseline=data[0],turns=state.game.turns;
+ const hasSplit=data.some(x=>x.s.rules.navalSplit),hasUnsplit=data.some(x=>!x.s.rules.navalSplit);
+ $('compare-legend').innerHTML=data.map(({s})=>'<span><i style="background:'+s.color+'"></i>'+esc(scenarioLabel(s))+'</span>').join('');
+ const group=(title,subset,key,mode)=>'<section class="compare-pool"><h3>'+esc(title)+'</h3><div class="comparison-grid">'+comparisonCharts(subset,baseline,turns,key,mode)+'</div></section>';
+ if(compareMetric==='total'&&hasSplit){
+  const split=data.filter(x=>x.s.rules.navalSplit),unsplit=data.filter(x=>!x.s.rules.navalSplit);
+  const splitMode=baseline.s.rules.navalSplit?compareMode:'absolute',unsplitMode=baseline.s.rules.navalSplit?'absolute':compareMode;
+  $('compare-charts').innerHTML=(hasUnsplit?group('Unsplit military supply'+(unsplitMode!==compareMode?' (absolute)':''),unsplit,'total',unsplitMode):'')+group('Land supply'+(splitMode!==compareMode?' (absolute)':''),split,'landTotal',splitMode)+group('Naval supply'+(splitMode!==compareMode?' (absolute)':''),split,'navalTotal',splitMode);
+  $('compare-split-note').textContent='Separate pools are never compared against an unsplit cap. A pool without a matching reference uses absolute values. Choose Combined capacity for an arithmetic cross-pool comparison.';
+ }else{
+  const key=compareMetric==='combined'?'total':compareMetric;
+  $('compare-charts').innerHTML='<div class="comparison-grid">'+comparisonCharts(data,baseline,turns,key,compareMode)+'</div>';
+  $('compare-split-note').textContent=hasSplit&&key==='total'?'Combined capacity is an arithmetic sum, not an interchangeable pool.':key==='beforeWar'&&hasSplit?'Peacetime capacity is combined in this optional comparison.':'';
+ }
  const reports=data.map(x=>scenarioReport(x.players));
- $('scenario-report').innerHTML='<table><thead><tr><th>Scenario</th><th>Mean supply</th><th>Δ mean</th><th>Endgame mean</th><th>Endgame land</th><th>Endgame naval</th><th>Peak</th><th>Endgame gap</th><th>Mean war loss</th></tr></thead><tbody>'+data.map(({s},j)=>{const r=reports[j];return '<tr><td>'+esc(scenarioLabel(s))+'</td><td>'+formatNum(r.mean)+'</td><td>'+signed(r.mean-reports[0].mean,1)+'</td><td>' +formatNum(r.end)+'</td><td>'+formatNum(r.endLand)+'</td><td>'+formatNum(r.endNaval)+'</td><td>'+r.peak+'</td><td>'+r.gap+'</td><td>'+formatNum(r.warLoss)+'</td></tr>';}).join('')+'</tbody></table>';
+ $('scenario-report').innerHTML='<table><thead><tr><th>Scenario</th><th>Mean capacity (combined)</th><th>Δ mean</th><th>Endgame (combined)</th><th>Endgame land</th><th>Endgame naval</th><th>Peak (combined)</th><th>Endgame gap (combined)</th><th>Mean war loss</th></tr></thead><tbody>'+data.map(({s},j)=>{const r=reports[j];return '<tr><td>'+esc(scenarioLabel(s))+'</td><td>'+formatNum(r.mean)+'</td><td>'+signed(r.mean-reports[0].mean,1)+'</td><td>' +formatNum(r.end)+'</td><td>'+formatNum(r.endLand)+'</td><td>'+formatNum(r.endNaval)+'</td><td>'+r.peak+'</td><td>'+r.gap+'</td><td>'+formatNum(r.warLoss)+'</td></tr>';}).join('')+'</tbody></table>';
  if(!data.some(x=>x.s.id===matrixId))matrixId=data[1]?.s.id??1;
  $('matrix-scenario').innerHTML=data.map(({s})=>option(s.id,scenarioLabel(s),matrixId)).join('');
  const j=data.findIndex(x=>x.s.id===matrixId),groups=ERAS.map((_,e)=>Array.from({length:turns+1},(_,t)=>t).filter(t=>gameEra(state.game,t)===e));

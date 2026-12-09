@@ -20,14 +20,27 @@ with sync_playwright() as pw:
     page.locator('#naval-split').check()
     assert 'Land supply' in page.locator('#kpis').inner_text()
     assert 'Naval supply' in page.locator('#kpis').inner_text()
-    page.locator('#metric').select_option('navalTotal')
+    assert page.locator('#roster-supply-key').is_visible()
+    assert ' | ' in page.locator('.roster-cap').first.inner_text()
     assert page.locator('#chart path').count()==3
+    assert page.locator('#naval-chart').is_visible()
+    assert page.locator('#naval-chart path').count()==3
+    assert 'Land | Naval' in page.locator('#checkpoint-supply-heading').inner_text()
+    page.locator('#view-compare').click()
+    assert page.locator('.compare-pool').count()==3
+    page.locator('#view-within').click()
     page.get_by_text('Naval supply coefficients',exact=True).click()
     page.locator('[data-naval-rule="navalBase"]').fill('4')
     page.locator('[data-naval-rule="navalBase"]').press('Tab')
     assert page.locator('[data-naval-rule="navalBase"]').input_value()=='4'
     page.locator('#naval-split').uncheck()
     assert page.locator('#metric').input_value()=='total'
+    assert not page.locator('#naval-chart-section').is_visible()
+    assert ' | ' not in page.locator('.roster-cap').first.inner_text()
+    page.locator('[data-scenario="2"]').click()
+    assert 'City count:' in page.locator('#sources .source-loss').all_text_contents().__str__()
+    assert 'Technology:' in page.locator('#sources .source-loss').all_text_contents().__str__()
+    page.locator('[data-scenario="1"]').click()
     page.locator('[data-scenario="3"]').click()
     assert page.locator('#policy-boosts').is_checked()
     page.get_by_text('Policy boost coefficients and finisher timing',exact=True).click()

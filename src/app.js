@@ -13,20 +13,30 @@ const row=(label,value,cls='')=>`<div class="break-row ${cls}"><span>${esc(label
 function checkpoint(){const p=player();let s=p.points.find(q=>q.turn===turn);if(!s){s=sNow();p.points.push(s);p.points.sort((a,b)=>a.turn-b.turn);}return s;}
 function save(){try{localStorage.setItem('vp-supply-v1',JSON.stringify(state));}catch{}}
 function refresh(){save();render();}
+function capacityLabel(a){return a.split?a.landTotal+' | '+a.navalTotal:String(a.total);}
 function renderPlayers(){
- $('player-list').innerHTML=state.players.map(p=>`<div class="player ${p.id===selected?'selected':''}"><button class="player-main" data-select="${p.id}"><i style="background:${p.color}"></i><span><b>${esc(p.name)}</b><small>${esc(p.preset)} · ${p.ai?'AI':'Human'}</small></span><strong>${result(p,turn).total}</strong></button><button class="icon-btn" data-visibility="${p.id}" title="Toggle chart visibility" aria-label="Toggle ${esc(p.name)} visibility">${hidden.has(p.id)?'○':'●'}</button><button class="icon-btn" data-duplicate="${p.id}" title="Duplicate" aria-label="Duplicate ${esc(p.name)}" ${state.players.length>=10?'disabled':''}>⧉</button><button class="icon-btn" data-remove="${p.id}" title="Remove" aria-label="Remove ${esc(p.name)}" ${state.players.length<=1?'disabled':''}>×</button></div>`).join('');
+ const split=!!activeRules().navalSplit;
+ $('roster-supply-key').hidden=!split;
+ $('player-list').classList.toggle('split-roster',split);
+ $('player-list').innerHTML=state.players.map(p=>`<div class="player ${p.id===selected?'selected':''}"><button class="player-main" data-select="${p.id}"><i style="background:${p.color}"></i><span><b>${esc(p.name)}</b><small>${esc(p.preset)} · ${p.ai?'AI':'Human'}</small></span><strong class="roster-cap" title="${split?'Land | Naval supply':'Military supply'}">${capacityLabel(result(p,turn))}</strong></button><button class="icon-btn" data-visibility="${p.id}" title="Toggle chart visibility" aria-label="Toggle ${esc(p.name)} visibility">${hidden.has(p.id)?'○':'●'}</button><button class="icon-btn" data-duplicate="${p.id}" title="Duplicate" aria-label="Duplicate ${esc(p.name)}" ${state.players.length>=10?'disabled':''}>⧉</button><button class="icon-btn" data-remove="${p.id}" title="Remove" aria-label="Remove ${esc(p.name)}" ${state.players.length<=1?'disabled':''}>×</button></div>`).join('');
  $('player-count').textContent=`${state.players.length} / 10`;$('add').disabled=state.players.length>=10;
 }
 function renderChart(){
- const svg=$('chart'), w=900,h=310,L=55,R=22,T=34,B=38, iw=w-L-R,ih=h-T-B;
- const players=state.players.filter(p=>!hidden.has(p.id));const turns=state.game.turns;
- const split=!!activeRules().navalSplit;
- for(const opt of $('metric').options)if(['landTotal','navalTotal'].includes(opt.value))opt.disabled=!split;
- if(!split&&['landTotal','navalTotal'].includes(metric)){metric='total';$('metric').value=metric;}
+ const players=state.players.filter(p=>!hidden.has(p.id)),turns=state.game.turns,split=!!activeRules().navalSplit;
+ const data=players.map(p=>({p,results:Array.from({length:turns+1},(_,t)=>result(p,t))}));
  const showPeace=$('peace').checked&&metric==='total';
- const value=(p,t)=>{const a=result(p,t);switch(metric){case 'landTotal':return a.landTotal;case 'navalTotal':return a.navalTotal;case 'perCity':return a.citySupplyPerCity;case 'perPop':return a.total/Math.max(1,a.pop)*100;case 'techReduction':return a.techReduction;default:return a.total;}};
- $('metric-note').textContent=metric==='perCity'?'Final supply attributable to cities and their population, per owned city. Includes handicap supply per city, excludes empire-wide base, Great Person and global flat policy supply.':metric==='techReduction'?'Final supply lost to technology penalties only, holding every other input and modifier fixed.':metric==='landTotal'?'Land-only supply cap.':metric==='navalTotal'?'Naval-only supply cap, currently additive without reductions.':split?'Combined land + naval capacity for comparison; the two pools are not interchangeable.':'';
- const series=players.flatMap(p=>[{p,kind:'main',vals:Array.from({length:turns+1},(_,t)=>value(p,t))},...(showPeace?[{p,kind:'peace',vals:Array.from({length:turns+1},(_,t)=>result(p,t).beforeWar)}]:[])]);
+ const value=(a,p,t)=>metric==='perCity'?(split?a.landCityDerived/Math.max(1,snapshot(p,t).cities.length):a.citySupplyPerCity):metric==='perPop'?(split?a.landTotal:a.total)/Math.max(1,a.pop)*100:metric==='techReduction'?a.techReduction:split?a.landTotal:a.total;
+ $('land-chart-title').hidden=!split;
+ $('land-chart-title').textContent=metric==='total'?'Land supply':metric==='perCity'?'Land supply per city':metric==='perPop'?'Land supply per 100 citizens':'Land supply lost to technology';
+ $('naval-chart-section').hidden=!split;
+ $('metric-note').textContent=metric==='perCity'?'City-derived supply per owned city; includes handicap per-city supply, excludes starting, GP and global flat policy supply.':metric==='techReduction'?'Final supply lost to technology penalties, with other inputs fixed.':split?'Land and naval pools are separate, with independent vertical scales.':'';
+ const series=data.flatMap(({p,results})=>[{p,kind:'main',vals:results.map((a,t)=>value(a,p,t))},...(showPeace?[{p,kind:'peace',vals:results.map(a=>split?a.landBeforeWar:a.beforeWar)}]:[])]);
+ drawSupplyChart($('chart'),series,turns);
+ if(split)drawSupplyChart($('naval-chart'),data.map(({p,results})=>({p,kind:'main',vals:results.map(a=>a.navalTotal)})),turns);
+ $('chart-legend').innerHTML=players.map(p=>`<span><i style="background:${p.color}"></i>${esc(p.name)}</span>`).join('')+(showPeace?'<span>– – Peacetime cap</span>':'');
+}
+function drawSupplyChart(svg,series,turns){
+ const w=900,h=310,L=55,R=22,T=34,B=38,iw=w-L-R,ih=h-T-B;
  const all=series.flatMap(x=>x.vals), lo=Math.min(0,...all),hi=Math.max(1,...all),step=Math.max(1,Math.ceil((hi-lo)/5/5)*5),min=Math.floor(lo/step)*step,max=Math.ceil(hi/step)*step||step;
  const x=t=>L+iw*t/turns,y=v=>T+ih*(1-(v-min)/(max-min));
  let out=`<rect x="${L}" y="${T}" width="${iw}" height="${ih}" fill="#151d29"/>`;
@@ -37,18 +47,33 @@ function renderChart(){
  out+=`<line x1="${x(turn)}" x2="${x(turn)}" y1="${T}" y2="${h-B}" stroke="#eef1f7" stroke-dasharray="4 4"/>`;
  for(const a of series.filter(a=>a.kind==='main'))out+=`<circle cx="${x(turn)}" cy="${y(a.vals[turn])}" r="5" fill="${a.p.color}" stroke="#151d29" stroke-width="2"><title>${esc(a.p.name)}: ${Math.round(a.vals[turn]*100)/100}</title></circle>`;
  svg.innerHTML=out;svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
- $('chart-legend').innerHTML=players.map(p=>`<span><i style="background:${p.color}"></i>${esc(p.name)}</span>`).join('')+(showPeace?'<span>– – Peacetime cap</span>':'');
+}
+function sourceBars(items,subtotal){
+ return items.map(([k,v,g,c,losses])=>{
+  const active=losses.filter(([,loss])=>loss!==0);
+  const breakdown=active.length?'<div class="source-losses"><span>Gross: '+g+'</span>'+active.map(([label,loss])=>'<span class="'+(loss>0?'source-loss':'source-gain')+'">'+esc(label)+': '+(loss>0?'−':'+')+Math.abs(loss)+'</span>').join('')+'</div>':'';
+  return `<div class="source"><div><b>${esc(k)}</b><strong>${v}</strong></div>${breakdown}<div class="bar"><i style="width:${100*v/Math.max(1,subtotal)}%;background:${c}"></i></div></div>`;
+ }).join('');
 }
 function renderBreakdown(){
  const p=player(),s=sNow(),a=result(p,turn);
  $('focus-name').textContent=p.name;$('focus-name').style.color=p.color;
- $('kpis').innerHTML=[[a.split?'Combined supply':'Supply cap',a.total],...(a.split?[['Land supply',a.landTotal],['Naval supply',a.navalTotal]]:[]),['Population',a.pop],['Tech progress',a.tech+'%'],['Cities',s.cities.length]].map(([k,v])=>`<div><small>${k}</small><strong>${v}</strong></div>`).join('');
- const sources=[['Base supply',a.base,a.baseGross,'#8fa2b8'],['Flat supply',a.flat,a.flatGross,'#e9b46b'],['Population supply',a.population,a.popGross,'#59c4b8'],[a.split?'Great People (land)':'Great People',a.gpLand,a.gpLand,'#c79af1']];
- if(a.split)sources.push(['Naval starting supply',a.navalBase,a.navalBase,'#91aaff'],['Coastal cities (naval)',a.navalCities,a.navalCities,'#91aaff'],['Coastal buildings (naval)',a.navalBuildings,a.navalBuildings,'#91aaff'],['Great People (naval)',a.gpNaval,a.gpNaval,'#c79af1']);
- $('sources').innerHTML=sources.map(([k,v,g,c])=>`<div class="source"><div><b>${k}</b><span>${g!==v?`<small>${g} gross · −${g-v} reduction</small> `:''}<strong>${v}</strong></span></div><div class="bar"><i style="width:${100*v/Math.max(1,a.subtotal+(a.navalTotal??0))}%;background:${c}"></i></div></div>`).join('');
+ $('kpis').innerHTML=[...(a.split?[['Land supply',a.landTotal],['Naval supply',a.navalTotal]]:[['Supply cap',a.total]]),['Population',a.pop],['Tech progress',a.tech+'%'],['Cities',s.cities.length]].map(([k,v])=>`<div><small>${k}</small><strong>${v}</strong></div>`).join('');
+ // Source losses are successive differences at the exact integer calculation stages.
+ const sources=[
+  ['Base supply',a.base,a.baseGross,'#8fa2b8',[['Era progression',a.baseGross-a.base]]],
+  ['Flat supply',a.flat,a.flatGross,'#e9b46b',[['Technology',a.flatGross-a.flat]]],
+  ['Population supply',a.population,a.popGross,'#59c4b8',[['City count',a.popGross-a.popAfterCity],['Technology',a.popAfterCity-a.population]]],
+  [a.split?'Great People (land)':'Great People',a.gpLand,a.gpLand,'#c79af1',[]]];
+ const navalSources=a.split?[
+  ['Starting naval supply',a.navalBase,a.navalBase,'#91aaff',[]],
+  ['Coastal cities',a.navalCities,a.navalCities,'#91aaff',[]],
+  ['Coastal buildings',a.navalBuildings,a.navalBuildings,'#91aaff',[]],
+  ['Great People (naval)',a.gpNaval,a.gpNaval,'#c79af1',[]]]:[];
+ $('sources').innerHTML=(a.split?'<h4>Land sources</h4>':'')+sourceBars(sources,a.subtotal)+(a.split?'<h4>Naval sources</h4>'+sourceBars(navalSources,a.navalTotal):'');
  const parts=(o,gross)=>Object.entries(o).map(([k,v])=>row(k,v.toFixed(2))).join('')+row('Integer / clamp adjustment',(gross-Object.values(o).reduce((a,b)=>a+b,0)).toFixed(2));
  $('detail').innerHTML=row('Base before era loss',a.baseGross)+row('Player era reduction',`−${a.baseGross-a.base}`,'negative')+'<h4>Flat sources (before tech)</h4>'+parts(a.flatParts,a.flatGross)+row('Tech divisor',`÷ ${(a.flatDiv/100).toFixed(2)}`)+'<h4>Population sources (before tech)</h4>'+parts(a.popParts,a.popGross)+row('Population city penalty',a.populationPenaltyBps?`−${(a.populationPenaltyBps/100).toFixed(2)} pp · ${a.popGross} → ${a.popAfterCity}`:'None')+row('Tech divisor',`÷ ${(a.popDiv/100).toFixed(2)}`);
- $('modifiers').innerHTML=row(a.split?'Land supply subtotal':'Supply subtotal',a.subtotal,'total')+row(`City count ÷${(a.cityDiv/100).toFixed(2)} (${a.effective} effective cities)`,a.afterCity-a.subtotal,'negative')+row(`Difficulty ×${(a.difficultyPct/100).toFixed(2)}`,a.landBeforeWar-a.afterCity)+row(`War weariness ×${((100-a.weariness)/100).toFixed(2)}`,a.total-a.beforeWar,'negative')+row(a.split?'Final land cap':'Final supply cap',a.split?a.landTotal:a.total,'total')+(a.split?row('Final naval cap',a.navalTotal,'total')+row('Combined capacity',a.total,'total'):'');
+ $('modifiers').innerHTML=row(a.split?'Land supply subtotal':'Supply subtotal',a.subtotal,'total')+row(`City count ÷${(a.cityDiv/100).toFixed(2)} (${a.effective} effective cities)`,a.afterCity-a.subtotal,'negative')+row(`Difficulty ×${(a.difficultyPct/100).toFixed(2)}`,a.landBeforeWar-a.afterCity)+row(`War weariness ×${((100-a.weariness)/100).toFixed(2)}`,a.total-a.beforeWar,'negative')+row(a.split?'Final land cap':'Final supply cap',a.split?a.landTotal:a.total,'total')+(a.split?row('Final naval cap',a.navalTotal,'total'):'');
  const added=copy(s);added.cities.push({id:-1,name:'New city',pop:1,flat:0,rate:0,coastal:false,puppet:false,ignore:false});const tech=copy(s);tech.tech++;const citizen=copy(s);if(citizen.cities[0])citizen.cities[0].pop++;
  const calc=x=>supply(activeRules(),state.game,p,x,gameEra(state.game,turn)).total-a.total;const fmt=x=>(x>=0?'+':'')+x;
  const coastal=copy(added);coastal.cities.at(-1).coastal=true;
@@ -69,7 +94,8 @@ function renderEditor(){
  $('city-count').textContent=`${s.cities.length} cities`;
  const namedCityBonuses=named.cities.map(c=>({...c,rate:c.rate+named.policyPop}));
  $('cities').innerHTML=s.cities.map((c,i)=>`<tr><td><input aria-label="City name" value="${esc(c.name)}" data-city="${i}" data-field="name"></td><td><input aria-label="Population" type="number" min="1" max="1000" value="${c.pop}" data-city="${i}" data-field="pop"></td><td><input aria-label="Coastal city" type="checkbox" ${c.coastal?'checked':''} data-city="${i}" data-field="coastal"></td><td title="Named local and player-wide population supply bonuses, before reductions">${namedCityBonuses[i].rate?`+${namedCityBonuses[i].rate} pp`:"—"}</td><td class="custom-city"><input aria-label="Other local flat supply" type="number" min="-100" max="200" value="${c.flat}" data-city="${i}" data-field="flat"></td><td class="custom-city"><input aria-label="Other local population rate" type="number" min="-100" max="200" value="${c.rate}" data-city="${i}" data-field="rate"></td><td><input aria-label="Puppet" type="checkbox" ${c.puppet?'checked':''} data-city="${i}" data-field="puppet"></td><td><input aria-label="Excluded from effective count" type="checkbox" ${c.ignore?'checked':''} data-city="${i}" data-field="ignore"></td><td><button class="icon-btn" data-delete-city="${i}" title="Remove city">×</button></td></tr>`).join('');
- $('points').innerHTML=p.points.map(q=>{const a=result(p,q.turn);return `<tr class="${q.turn===turn?'current':''}"><td><button class="link" data-turn="${q.turn}">${q.turn}</button></td><td>${ERAS[q.era]}</td><td>${q.tech}</td><td>${q.cities.length}</td><td>${a.pop}</td><td>${q.policyFlat+a.named.policyFlat}</td><td>${q.gp}</td><td>${q.weariness}%</td><td><strong>${a.total}</strong></td><td><button class="icon-btn" data-delete-point="${q.turn}" ${q.turn===0||q.turn===state.game.turns?'disabled':''} title="Delete checkpoint">×</button></td></tr>`;}).join('');
+ $('checkpoint-supply-heading').textContent=activeRules().navalSplit?'Land | Naval':'Supply';
+ $('points').innerHTML=p.points.map(q=>{const a=result(p,q.turn);return `<tr class="${q.turn===turn?'current':''}"><td><button class="link" data-turn="${q.turn}">${q.turn}</button></td><td>${ERAS[q.era]}</td><td>${q.tech}</td><td>${q.cities.length}</td><td>${a.pop}</td><td>${q.policyFlat+a.named.policyFlat}</td><td>${q.gp}</td><td>${q.weariness}%</td><td><strong>${capacityLabel(a)}</strong></td><td><button class="icon-btn" data-delete-point="${q.turn}" ${q.turn===0||q.turn===state.game.turns?'disabled':''} title="Delete checkpoint">×</button></td></tr>`;}).join('');
 }
 function renderGame(){
  $('game-difficulty').innerHTML=DIFFICULTIES.map((x,i)=>option(i,x,state.game.difficulty)).join('');$('start-era').innerHTML=ERAS.map((x,i)=>option(i,x,state.game.startEra)).join('');$('game-era').innerHTML=ERAS.map((x,i)=>option(i,x,gameEra(state.game,turn))).join('');
@@ -102,7 +128,7 @@ function validate(x){
  x.nextId=Math.max(...ids)+1;return x;
 }
 function load(x){state=validate(x);selected=state.players[0].id;hidden.clear();turn=clamp(turn,0,state.game.turns);refresh();}
-$('timeline').addEventListener('input',e=>goto(e.target.value));$('turn-number').addEventListener('change',e=>goto(e.target.value));$('chart').addEventListener('click',e=>{const svg=$('chart'),pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform(svg.getScreenCTM().inverse());goto((p.x-55)/823*state.game.turns);});
+$('timeline').addEventListener('input',e=>goto(e.target.value));$('turn-number').addEventListener('change',e=>goto(e.target.value));for(const id of ['chart','naval-chart'])$(id).addEventListener('click',e=>{const svg=$(id),pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform(svg.getScreenCTM().inverse());goto((p.x-55)/823*state.game.turns);});
 $('metric').addEventListener('change',e=>{metric=e.target.value;renderChart();});$('peace').addEventListener('change',renderChart);
 $('add').addEventListener('click',()=>addPlayer($('add-preset').value));$('name').addEventListener('change',e=>{player().name=e.target.value.trim().slice(0,100)||'Player';refresh();});$('ai').addEventListener('change',e=>{player().ai=e.target.checked;refresh();});$('difficulty-player').addEventListener('change',e=>{player().difficulty=Number(e.target.value);refresh();});
 $('apply-preset').addEventListener('click',()=>{if(!confirm('Replace this player’s timeline and modifiers with the selected preset?'))return;const p=player(),key=$('preset').value,q=makePlayerFromChoice(state,key,p.id);q.name=p.name;q.color=p.color;if(Object.hasOwn(PRESETS,key)){q.ai=p.ai;q.difficulty=p.difficulty;}state.players[state.players.indexOf(p)]=q;refresh();});
