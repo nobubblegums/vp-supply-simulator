@@ -23,7 +23,7 @@ function makePlayer(preset,id,game,rules,legacy=false,schedule='current'){
    const flat=(i>=1&&age>=0?1:0)+(i>=3&&age>=1?1:0)+(i>=5&&age>=1?1:0)+(coast&&i>=1?1:0)+(coast&&i>=3&&age>=1?1:0)+(coast&&i>=5&&age>=1?1:0)+(j%2===0&&i>=3&&age>=1?1:0)+(j===0&&i>=3?3:0);
    cities.push({id:j+1,name:j===0?'Capital':`City ${j+1}`,pop:Math.max(1,cp),flat:legacy?flat:0,rate:0,...(legacy?{}:{coastal:coast}),puppet:preset==='Authority'&&i>=3&&j>=n-2,ignore:false});
   }
-  p.points.push({turn:Math.round(START_TURNS[i]/400*game.turns),era:Math.max(game.startEra,Math.min(i,7)),tech:Math.max(0,Math.round(data.tech[i]/82*rules.totalTechs)),policyFlat:legacy&&preset==='Authority'&&i>=2?5:0,policyPop:0,globalFlat:0,globalPop:0,puppetChange:0,gp:Math.max(0,i-2)*(preset==='Authority'?2:1),units:data.units[i],free:0,weariness:preset==='Authority'?[0,5,20,35,0,45,10,25,0][i]:0,cities,...(legacy?{}:{bonuses:schedule==='v03'?v03PresetBonuses(preset,i):presetBonuses(preset,Math.max(game.startEra,Math.min(i,7)))})});
+  p.points.push({turn:Math.round(START_TURNS[i]/400*game.turns),era:Math.max(game.startEra,Math.min(i,7)),tech:Math.max(0,Math.round(data.tech[i]/82*rules.totalTechs)),policyFlat:legacy&&preset==='Authority'&&i>=2?5:0,policyPop:0,globalFlat:0,globalPop:0,puppetChange:0,gp:Math.max(0,i-2)*(preset==='Authority'?2:1),units:data.units[i],free:0,weariness:preset==='Authority'?[0,5,20,35,0,45,10,25,0][i]:0,cities,...(legacy?{}:{bonuses:schedule==='v03'?v03PresetBonuses(preset,i):presetBonuses(preset,Math.max(game.startEra,Math.min(i,7)),false,false,schedule)})});
  }
  // Research and policy choices are not simulated: represent Ancient Barracks
  // and Classical Dominance with extra, synthetic mid-era checkpoints.
@@ -33,7 +33,7 @@ function makePlayer(preset,id,game,rules,legacy=false,schedule='current'){
    if(!enabled)continue;
    const t=Math.round((START_TURNS[a]+START_TURNS[b])/2/400*game.turns);
    if(p.points.some(s=>s.turn===t))continue;
-   const s=snapshot(p,t);s.bonuses=presetBonuses(preset,s.era,a===0,a===1);
+   const s=snapshot(p,t);s.bonuses=presetBonuses(preset,s.era,a===0,a===1,schedule);
    p.points.push(s);p.points.sort((x,y)=>x.turn-y.turn);
   }
   // With a Classical advanced start, Dominance should persist across any

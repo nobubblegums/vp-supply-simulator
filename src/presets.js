@@ -40,7 +40,7 @@ function validateCustomPresets(x,validateProject){
   if(!q||!int(q.id,1,1e9)||ids.has(q.id)||typeof q.name!=='string'||!q.name.trim()||q.name.length>100||names.has(q.name.toLowerCase())||!int(q.turns,8,800)||!int(q.totalTechs,1,500)||!q.player)throw Error('Invalid saved preset.');
   ids.add(q.id);names.add(q.name.toLowerCase());
   // Reuse the player/project schema validator with an empty preset collection.
-  const test={rules:{...DEFAULT_RULES,totalTechs:q.totalTechs},game:{...x.game,turns:q.turns,eraPoints:[{turn:0,era:0}]},players:[copy(q.player)],customPresets:[]};
+  const test={rules:{...DEFAULT_RULES,totalTechs:q.totalTechs},game:{...x.game,turns:q.turns,eraPoints:[{turn:0,era:0}]},players:[{...copy(q.player),savedPresetId:q.id}],customPresets:[]};
   const p=validateProject(test).players[0];delete p.savedPresetId;q.player=p;
  }
  for(const p of x.players)if(!ids.has(p.savedPresetId))delete p.savedPresetId;

@@ -34,7 +34,9 @@ const BONUS_GROUPS=[
  ['Unique one-per-player buildings','capital',[
   {id:'arsenale',name:'Arsenale di Venezia (Venice)',flat:10,db:'BUILDING_ARSENALE_DI_VENEZIA'},
   {id:'piazza',name:'Piazza San Marco (Venice)',flat:5,db:'BUILDING_PIAZZA_SAN_MARCO'},
-  {id:'guardhouse',name:'Royal Guardhouse',rate:25,db:'BUILDING_ROYAL_GUARDHOUSE'}]]
+  ]],
+ ['Tradition policy building','capital',[
+  {id:'guardhouse',name:'Royal Guardhouse (Justice)',rate:25,db:'BUILDING_ROYAL_GUARDHOUSE'}]]
 ];
 const BONUS_CATALOG=Object.fromEntries(BONUS_GROUPS.flatMap(([group,scope,items])=>items.map(item=>[item.id,{...item,group,scope}])));
 function capitalIndex(s){const i=s.cities.findIndex(c=>!c.puppet);return i<0?(s.cities.length?0:-1):i;}
@@ -67,8 +69,13 @@ function v03PresetBonuses(preset,i){
 // Verified unlock techs, approximated by era rather than simulated research order.
 // Barracks (Military Strategy) is added at the midpoint of Ancient by makePlayer.
 const COMMON_UNLOCK_ERAS={barracks:0,lighthouse:1,armory:2,stable:2,harbor:2,seaport:4,academy:4};
-function presetBonuses(preset,era,ancientBarracks=false,classicalDominance=false){
+function presetBonuses(preset,era,ancientBarracks=false,classicalDominance=false,schedule='current'){
  const ids=Object.keys(COMMON_UNLOCK_ERAS).filter(id=>id==='barracks'?(era>0||ancientBarracks):era>=COMMON_UNLOCK_ERAS[id]);
+ if(schedule!=='v04'){
+  const stable=ids.indexOf('stable');if(stable>=0)ids.splice(stable,1);
+  if(era>=1)ids.push('heroicEpic');
+  if(preset==='Tradition'&&era>=1)ids.push('guardhouse');
+ }
  if(preset==='Authority'&&(era>=2||era===1&&classicalDominance))ids.push('dominance');
  if(preset==='Authority'&&era>=6)ids.push('unitedFront');
  return ids;
@@ -87,9 +94,9 @@ function migrateBonusPlayers(x){
  const canonical=o=>Array.isArray(o)?o.map(canonical):o&&typeof o==='object'?Object.fromEntries(Object.keys(o).sort().map(k=>[k,canonical(o[k])])):o;
  for(const p of x.players){
   if(p.points.every(s=>Array.isArray(s.bonuses))){
-   // Update only stock v0.3 timelines. Edited named schedules remain untouched.
-   const old=makePlayer(p.preset,p.id,x.game,x.rules,false,'v03');
-   if(!p.savedPresetId&&JSON.stringify(canonical(p.points))===JSON.stringify(canonical(old.points)))p.points=makePlayer(p.preset,p.id,x.game,x.rules).points;
+   // Update only stock v0.3/v0.4 timelines. Edited named schedules remain untouched.
+   const original=JSON.stringify(canonical(p.points));
+   if(!p.savedPresetId&&['v03','v04'].some(v=>original===JSON.stringify(canonical(makePlayer(p.preset,p.id,x.game,x.rules,false,v).points))))p.points=makePlayer(p.preset,p.id,x.game,x.rules).points;
    continue;
   }
   const legacy=makePlayer(p.preset,p.id,x.game,x.rules,true);
