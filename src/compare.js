@@ -1,0 +1,75 @@
+/* Scenario management and high-level comparison UI. */
+let view='within',compareMode='absolute',compareMetric='total',matrixId=2;
+function signed(v,digits=0){return v===null?'—':(v>0?'+':'')+v.toFixed(digits);}
+function formatNum(v,digits=1){return v===null?'—':v.toFixed(digits);}
+function renderScenarios(){
+ const s=currentScenario(state),disabled=s.id===1?'disabled':'';
+ $('scenario-list').innerHTML=state.scenarios.map(q=>'<div class="scenario-chip '+(q.id===s.id?'selected':'')+'"><button data-scenario="'+q.id+'" aria-label="Select '+esc(q.name)+'"><i style="background:'+q.color+'"></i>'+esc(q.name)+(q.id===1?' · reference':'')+'</button>'+(q.id===1?'':'<button data-remove-scenario="'+q.id+'" title="Remove proposal" aria-label="Remove '+esc(q.name)+'">×</button>')+'</div>').join('');
+ $('scenario-add').disabled=$('scenario-copy').disabled=state.scenarios.length>=5;
+ $('scenario-meta').innerHTML='<label class="field"><span>Scenario name</span><input id="scenario-name" maxlength="100" value="'+esc(s.name)+'" '+disabled+'></label><label class="field"><span>Specification / assumptions</span><textarea id="scenario-description" maxlength="3000" '+disabled+'>'+esc(s.description)+'</textarea></label><label class="field"><span>Proposal URL (optional)</span><input id="scenario-url" maxlength="1000" value="'+esc(s.url)+'" '+disabled+'></label><p class="small muted">Edit coefficients in the within-scenario rules panel.</p>';
+ $('within-view').hidden=view!=='within';$('comparison-view').hidden=view!=='compare';
+ $('view-within').classList.toggle('primary',view==='within');$('view-compare').classList.toggle('primary',view==='compare');
+}
+function newScenario(duplicate){
+ if(state.scenarios.length>=5)return;
+ const s=duplicate?currentScenario(state):state.scenarios[0],id=state.nextScenarioId++;
+ const q=makeScenario(id,duplicate?(s.name+' copy').slice(0,100):'Proposal '+id,scenarioRules(state,s),duplicate?s.description:'',duplicate?s.url:'');
+ q.color=SCENARIO_COLORS.find(c=>!state.scenarios.some(x=>x.color===c))||SCENARIO_COLORS[0];
+ state.scenarios.push(q);state.activeScenarioId=id;matrixId=id;refresh();
+}
+function comparisonData(){return state.scenarios.map(s=>({s,players:state.players.map(p=>Array.from({length:state.game.turns+1},(_,t)=>scenarioResult(state,s,p,t)))}));}
+function renderComparison(){
+ const data=comparisonData(),baseline=data[0],turns=state.game.turns;
+ const values=data.map(x=>x.players.map((a,i)=>a.map((v,t)=>relativeValue(v[compareMetric],baseline.players[i][t][compareMetric],compareMode))));
+ let lo=0,hi=0;for(const a of values)for(const b of a)for(const v of b)if(v!==null){lo=Math.min(lo,v);hi=Math.max(hi,v);}
+ const step=Math.max(1,Math.ceil((hi-lo)/25)*5),min=Math.floor(lo/step)*step,max=Math.max(min+step,Math.ceil(hi/step)*step);
+ $('compare-legend').innerHTML=data.map(({s})=>'<span><i style="background:'+s.color+'"></i>'+esc(s.name)+'</span>').join('');
+ const w=460,h=195,L=44,R=12,T=16,B=28,x=t=>L+(w-L-R)*t/turns,y=v=>T+(h-T-B)*(1-(v-min)/(max-min));
+ $('compare-charts').innerHTML=state.players.map((p,i)=>{
+  let svg='';
+  state.game.eraPoints.forEach((q,j)=>{const end=state.game.eraPoints[j+1]?.turn??turns;if(end>q.turn)svg+='<rect x="'+x(q.turn)+'" y="'+T+'" width="'+(x(end)-x(q.turn))+'" height="'+(h-T-B)+'" fill="'+(j%2?'#253348':'#1c2736')+'" opacity=".55"/>';});
+  for(let v=min;v<=max;v+=step)svg+='<line x1="'+L+'" x2="'+(w-R)+'" y1="'+y(v)+'" y2="'+y(v)+'" class="gridline"/><text x="'+(L-5)+'" y="'+(y(v)+4)+'" text-anchor="end">'+v+(compareMode==='percent'?'%':'')+'</text>';
+  for(let t=0;t<=turns;t+=Math.max(1,Math.round(turns/4)))svg+='<text x="'+x(t)+'" y="'+(h-8)+'" text-anchor="middle">'+t+'</text>';
+  data.forEach(({s},j)=>{let pen=false,path='';values[j][i].forEach((v,t)=>{if(v===null){pen=false;return;}path+=(pen?'L':'M')+x(t).toFixed(2)+','+y(v).toFixed(2)+' ';pen=true;});svg+='<path d="'+path+'" stroke="'+s.color+'" stroke-width="2" fill="none" vector-effect="non-scaling-stroke"/>';});
+  svg+='<line x1="'+x(turn)+'" x2="'+x(turn)+'" y1="'+T+'" y2="'+(h-B)+'" stroke="#fff" opacity=".6" stroke-dasharray="3 4"/>';
+  return '<article class="comparison-chart"><b>'+esc(p.name)+'</b><svg data-compare-player="'+p.id+'" viewBox="0 0 '+w+' '+h+'" role="img" aria-label="Scenario comparison for '+esc(p.name)+'">'+svg+'</svg></article>';
+ }).join('');
+ const reports=data.map(x=>scenarioReport(x.players));
+ $('scenario-report').innerHTML='<table><thead><tr><th>Scenario</th><th>Mean supply</th><th>Δ mean</th><th>Endgame mean</th><th>Peak</th><th>Endgame gap</th><th>Over cap</th><th>Mean war loss</th><th>Mean production loss</th></tr></thead><tbody>'+data.map(({s},j)=>{const r=reports[j];return '<tr><td>'+esc(s.name)+'</td><td>'+formatNum(r.mean)+'</td><td>'+signed(r.mean-reports[0].mean,1)+'</td><td>'+formatNum(r.end)+'</td><td>'+r.peak+'</td><td>'+r.gap+'</td><td>'+formatNum(r.over)+'%</td><td>'+formatNum(r.warLoss)+'</td><td>'+formatNum(r.penalty)+'%</td></tr>';}).join('')+'</tbody></table>';
+ if(!data.some(x=>x.s.id===matrixId))matrixId=data[1]?.s.id??1;
+ $('matrix-scenario').innerHTML=data.map(({s})=>option(s.id,s.name,matrixId)).join('');
+ const j=data.findIndex(x=>x.s.id===matrixId),groups=ERAS.map((_,e)=>Array.from({length:turns+1},(_,t)=>t).filter(t=>gameEra(state.game,t)===e));
+ const deltas=state.players.map((p,i)=>groups.map(ts=>average(ts.map(t=>data[j].players[i][t].total-baseline.players[i][t].total))));
+ const maxAbs=Math.max(1,...deltas.flat().filter(v=>v!==null).map(Math.abs));
+ const bg=v=>v===null||v===0?'transparent':(v>0?'rgba(89,196,184,':'rgba(225,125,145,')+(0.10+0.35*Math.abs(v)/maxAbs)+')';
+ $('era-matrix').innerHTML='<table class="matrix"><thead><tr><th>Player</th>'+ERAS.map(e=>'<th>'+e+'</th>').join('')+'</tr></thead><tbody>'+state.players.map((p,i)=>'<tr><td>'+esc(p.name)+'</td>'+deltas[i].map(v=>'<td style="background:'+bg(v)+'">'+signed(v,1)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+}
+function exportReport(){
+ const data=comparisonData(),quote=x=>'"'+String(x).replace(/"/g,'""')+'"';
+ const out=[['scenario','player','turn','global era','supply','baseline supply','difference','used','headroom','production penalty'].join(',')];
+ for(const d of data)for(let i=0;i<state.players.length;i++)d.players[i].forEach((a,t)=>out.push([quote(d.s.name),quote(state.players[i].name),t,ERAS[gameEra(state.game,t)],a.total,data[0].players[i][t].total,a.total-data[0].players[i][t].total,a.used,a.headroom,a.production].join(',')));
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out.join('\n')],{type:'text/csv'}));a.download='vp-supply-comparison.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+function initComparison(){
+ $('view-within').addEventListener('click',()=>{view='within';render();});
+ $('view-compare').addEventListener('click',()=>{view='compare';render();});
+ $('scenario-add').addEventListener('click',()=>newScenario(false));$('scenario-copy').addEventListener('click',()=>newScenario(true));
+ $('compare-mode').addEventListener('change',e=>{compareMode=e.target.value;renderComparison();});
+ $('compare-metric').addEventListener('change',e=>{compareMetric=e.target.value;renderComparison();});
+ $('matrix-scenario').addEventListener('change',e=>{matrixId=Number(e.target.value);renderComparison();});
+ $('report-csv').addEventListener('click',exportReport);
+ document.addEventListener('click',e=>{
+  const b=e.target.closest('button');
+  if(b?.dataset.scenario){state.activeScenarioId=Number(b.dataset.scenario);matrixId=state.activeScenarioId;refresh();}
+  else if(b?.dataset.removeScenario){const id=Number(b.dataset.removeScenario);if(id===1)return;state.scenarios=state.scenarios.filter(s=>s.id!==id);if(state.activeScenarioId===id)state.activeScenarioId=1;refresh();}
+  const svg=e.target.closest('svg[data-compare-player]');if(svg){const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const pos=pt.matrixTransform(svg.getScreenCTM().inverse());selected=Number(svg.dataset.comparePlayer);view='within';goto((pos.x-44)/404*state.game.turns);}
+ });
+ document.addEventListener('change',e=>{
+  const s=currentScenario(state);if(s.id===1)return;
+  if(e.target.id==='scenario-name')s.name=e.target.value.trim().slice(0,100)||'Proposal';
+  else if(e.target.id==='scenario-description')s.description=e.target.value.slice(0,3000);
+  else if(e.target.id==='scenario-url')s.url=e.target.value.slice(0,1000);
+  else return;
+  refresh();
+ });
+}

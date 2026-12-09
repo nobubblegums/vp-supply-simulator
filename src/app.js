@@ -1,10 +1,11 @@
 const $=id=>document.getElementById(id);
-let state=initialState(), selected=1, turn=155, hidden=new Set(), metric='total';
+let state=freshProject(), selected=1, turn=155, hidden=new Set(), metric='total';
 const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const integer=(v,min,max)=>clamp(Math.round(Number(v)||0),min,max);
 const player=()=>state.players.find(p=>p.id===selected)||state.players[0];
 const sNow=()=>snapshot(player(),turn);
-const result=(p,t)=>supply(state.rules,state.game,p,snapshot(p,t),gameEra(state.game,t));
+const activeRules=()=>scenarioRules(state);
+const result=(p,t)=>scenarioResult(state,currentScenario(state),p,t);
 const option=(v,label,sel)=>`<option value="${esc(v)}" ${String(v)===String(sel)?'selected':''}>${esc(label)}</option>`;
 const number=(label,value,min,max,attr)=>`<label class="field"><span>${esc(label)}</span><input type="number" min="${min}" max="${max}" step="1" value="${value}" ${attr}></label>`;
 const select=(label,items,sel,attr)=>`<label class="field"><span>${esc(label)}</span><select ${attr}>${items.map(([v,l])=>option(v,l,sel)).join('')}</select></label>`;
@@ -41,11 +42,11 @@ function renderBreakdown(){
  const sources=[['Base supply',a.base,a.baseGross,'#8fa2b8'],['Flat supply',a.flat,a.flatGross,'#e9b46b'],['Population supply',a.population,a.popGross,'#59c4b8'],['Great People',s.gp,s.gp,'#c79af1']];
  $('sources').innerHTML=sources.map(([k,v,g,c])=>`<div class="source"><div><b>${k}</b><span>${g!==v?`<small>${g} gross · −${g-v} reduction</small> `:''}<strong>${v}</strong></span></div><div class="bar"><i style="width:${100*v/Math.max(1,a.subtotal)}%;background:${c}"></i></div></div>`).join('');
  const parts=(o,gross)=>Object.entries(o).map(([k,v])=>row(k,v.toFixed(2))).join('')+row('Integer / clamp adjustment',(gross-Object.values(o).reduce((a,b)=>a+b,0)).toFixed(2));
- $('detail').innerHTML=row('Base before era loss',a.baseGross)+row('Player era reduction',`−${a.baseGross-a.base}`,'negative')+'<h4>Flat sources (before tech)</h4>'+parts(a.flatParts,a.flatGross)+row('Tech divisor',`÷ ${(a.flatDiv/100).toFixed(2)}`)+'<h4>Population sources (before tech)</h4>'+parts(a.popParts,a.popGross)+row('Tech divisor',`÷ ${(a.popDiv/100).toFixed(2)}`);
+ $('detail').innerHTML=row('Base before era loss',a.baseGross)+row('Player era reduction',`−${a.baseGross-a.base}`,'negative')+'<h4>Flat sources (before tech)</h4>'+parts(a.flatParts,a.flatGross)+row('Tech divisor',`÷ ${(a.flatDiv/100).toFixed(2)}`)+'<h4>Population sources (before tech)</h4>'+parts(a.popParts,a.popGross)+row('Population city penalty',a.populationPenaltyBps?`−${(a.populationPenaltyBps/100).toFixed(2)} pp · ${a.popGross} → ${a.popAfterCity}`:'None')+row('Tech divisor',`÷ ${(a.popDiv/100).toFixed(2)}`);
  $('modifiers').innerHTML=row('Supply subtotal',a.subtotal,'total')+row(`City count ÷${(a.cityDiv/100).toFixed(2)} (${a.effective} effective cities)`,a.afterCity-a.subtotal,'negative')+row(`Difficulty ×${(a.difficultyPct/100).toFixed(2)}`,a.beforeWar-a.afterCity)+row(`War weariness ×${((100-a.weariness)/100).toFixed(2)}`,a.total-a.beforeWar,'negative')+row('Final supply cap',a.total,'total')+row('Excess units',a.excess,a.excess?'negative':'')+row('Production / growth penalty',`−${a.production}% / −${a.growth}%`)+row('War weariness unit cost increase',`+${a.unitCost}%`);
  const added=copy(s);added.cities.push({id:-1,name:'New city',pop:1,flat:0,rate:0,puppet:false,ignore:false});const tech=copy(s);tech.tech++;const citizen=copy(s);if(citizen.cities[0])citizen.cities[0].pop++;
- const calc=x=>supply(state.rules,state.game,p,x,gameEra(state.game,turn)).total-a.total;const fmt=x=>(x>=0?'+':'')+x;
- $('marginal').innerHTML=row('+1 new city (1 citizen, no buildings)',fmt(calc(added)))+row('+1 capital citizen',fmt(calc(citizen)))+row('+1 technology',fmt(calc(tech)))+row('Without tech reduction',fmt(supply({...state.rules,flatTechMultiplier:0,popTechMultiplier:0},state.game,p,s,gameEra(state.game,turn)).total-a.total))+row('Without city count penalty',fmt(supply({...state.rules,cityPenalty:0},state.game,p,s,gameEra(state.game,turn)).total-a.total));
+ const calc=x=>supply(activeRules(),state.game,p,x,gameEra(state.game,turn)).total-a.total;const fmt=x=>(x>=0?'+':'')+x;
+ $('marginal').innerHTML=row('+1 new city (1 citizen, no buildings)',fmt(calc(added)))+row('+1 capital citizen',fmt(calc(citizen)))+row('+1 technology',fmt(calc(tech)))+row('Without tech reduction',fmt(supply({...activeRules(),flatTechMultiplier:0,popTechMultiplier:0},state.game,p,s,gameEra(state.game,turn)).total-a.total))+row('Without city count penalty',fmt(supply({...activeRules(),cityPenalty:0,popCityPenaltyBps:0},state.game,p,s,gameEra(state.game,turn)).total-a.total));
 }
 function renderEditor(){
  const p=player(),s=sNow();
@@ -59,11 +60,14 @@ function renderEditor(){
 }
 function renderGame(){
  $('game-difficulty').innerHTML=DIFFICULTIES.map((x,i)=>option(i,x,state.game.difficulty)).join('');$('start-era').innerHTML=ERAS.map((x,i)=>option(i,x,state.game.startEra)).join('');$('game-era').innerHTML=ERAS.map((x,i)=>option(i,x,gameEra(state.game,turn))).join('');
- $('rule-fields').innerHTML=RULE_FIELDS.map(([k,l,min,max])=>number(l,state.rules[k],min,max,`data-rule="${k}"`)).join('');
+ $('total-techs').value=state.rules.totalTechs;
+ const s=currentScenario(state),r=activeRules(),disabled=s.id===1?'disabled':'';
+ $('rule-fields').innerHTML=RULE_FIELDS.filter(([k])=>k!=='totalTechs').map(([k,l,min,max])=>k==='cityPenaltyMode'?select(l,[[0,'All supply (divisor)'],[1,'Population rate (percentage points)']],r[k],'data-rule="'+k+'" '+disabled):k==='techStartEra'?select(l,ERAS.map((e,i)=>[i,e]),r[k],'data-rule="'+k+'" '+disabled):k==='countAllCities'?select(l,[[0,'Effective cities'],[1,'All cities']],r[k],'data-rule="'+k+'" '+disabled):number(l,r[k],min,max,'data-rule="'+k+'" '+disabled)).join('');
+ $('reset-rules').disabled=s.id===1;
 }
 function render(){
  turn=clamp(turn,0,state.game.turns);$('timeline').max=state.game.turns;$('timeline').value=turn;$('turn-number').max=state.game.turns;$('turn-number').value=turn;$('turn-label').textContent=`Turn ${turn} · ${ERAS[gameEra(state.game,turn)]}`;
- renderPlayers();renderChart();renderBreakdown();renderEditor();renderGame();
+ renderScenarios();renderPlayers();renderChart();renderBreakdown();renderEditor();renderGame();if(view==='compare')renderComparison();
 }
 function addPlayer(preset,duplicate){if(state.players.length>=10)return;const id=state.nextId++;let p=duplicate?{...copy(duplicate),id,name:duplicate.name+' copy'}:makePlayer(preset,id,state.game,state.rules);const used=new Set(state.players.map(x=>x.color));p.color=COLORS.find(x=>!used.has(x))||COLORS[0];state.players.push(p);selected=id;refresh();}
 function goto(t){turn=integer(t,0,state.game.turns);render();}
@@ -71,7 +75,9 @@ function validate(x){
  // Validate imported state against the supported schema and numeric ranges.
  if(!x||!x.rules||!x.game||!Array.isArray(x.players)||x.players.length<1||x.players.length>10)throw Error('Invalid project format or player count.');
  const int=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max;
+ x.rules={...DEFAULT_RULES,...x.rules};
  for(const [k,,min,max] of RULE_FIELDS)if(!int(x.rules[k],min,max))throw Error('Invalid rule: '+k);
+ normalizeScenarios(x);
  const g=x.game;if(!int(g.turns,8,800)||!int(g.difficulty,0,7)||!int(g.startEra,0,7)||!Array.isArray(g.eraPoints)||!g.eraPoints.length||g.eraPoints[0].turn!==0)throw Error('Invalid game settings.');
  let last=-1;for(const q of g.eraPoints){if(!int(q.turn,0,g.turns)||q.turn<=last||!int(q.era,0,7))throw Error('Invalid global era point.');last=q.turn;}
  const ids=new Set();for(const p of x.players){if(!int(p.id,1,1e9)||ids.has(p.id)||typeof p.name!=='string'||p.name.length>100||!Object.hasOwn(PRESETS,p.preset)||!/^#[0-9a-f]{6}$/i.test(p.color)||typeof p.ai!=='boolean'||!int(p.difficulty,-1,7))throw Error('Invalid player.');ids.add(p.id);for(const [k] of PLAYER_FIELDS)if(!int(p[k],-200,500))throw Error('Invalid player modifier.');if(!Array.isArray(p.points)||p.points.length<2||p.points[0].turn!==0||p.points.at(-1).turn!==g.turns)throw Error('Missing endpoint.');last=-1;for(const s of p.points){if(!int(s.turn,0,g.turns)||s.turn<=last||!Array.isArray(s.cities)||s.cities.length>100)throw Error('Invalid checkpoint.');last=s.turn;for(const [k,,min,max] of SNAP_FIELDS)if(!int(s[k],min,k==='tech'?x.rules.totalTechs:max))throw Error('Invalid checkpoint field: '+k);if(s.free>s.units)throw Error('Supply-free units exceed military units.');const ci=new Set();for(const c of s.cities){if(!int(c.id,1,1e9)||ci.has(c.id)||typeof c.name!=='string'||c.name.length>100||!int(c.pop,1,1000)||!int(c.flat,-100,200)||!int(c.rate,-100,200)||typeof c.puppet!=='boolean'||typeof c.ignore!=='boolean')throw Error('Invalid city.');ci.add(c.id);}}}
@@ -84,17 +90,18 @@ $('add').addEventListener('click',()=>addPlayer($('add-preset').value));$('name'
 $('apply-preset').addEventListener('click',()=>{if(!confirm('Replace this player’s timeline and modifiers with the selected preset?'))return;const p=player(),q=makePlayer($('preset').value,p.id,state.game,state.rules);q.name=p.name;q.color=p.color;q.ai=p.ai;q.difficulty=p.difficulty;state.players[state.players.indexOf(p)]=q;refresh();});
 $('save-point').addEventListener('click',()=>{checkpoint();refresh();});$('add-city').addEventListener('click',()=>{const s=checkpoint();if(s.cities.length>=100)return;const id=Math.max(0,...player().points.flatMap(q=>q.cities.map(c=>c.id)))+1;s.cities.push({id,name:`City ${id}`,pop:1,flat:0,rate:0,puppet:false,ignore:false});refresh();});
 $('game-difficulty').addEventListener('change',e=>{state.game.difficulty=Number(e.target.value);refresh();});$('start-era').addEventListener('change',e=>{state.game.startEra=Number(e.target.value);refresh();});$('game-era').addEventListener('change',e=>{const g=state.game;g.eraPoints=g.eraPoints.filter(q=>q.turn!==turn);g.eraPoints.push({turn,era:Number(e.target.value)});g.eraPoints.sort((a,b)=>a.turn-b.turn);refresh();});
-$('reset-rules').addEventListener('click',()=>{state.rules={...DEFAULT_RULES};for(const p of state.players)for(const q of p.points)q.tech=Math.min(q.tech,state.rules.totalTechs);refresh();});
-$('reset').addEventListener('click',()=>{if(confirm('Reset all players and rules to defaults?')){state=initialState();selected=1;turn=155;hidden.clear();refresh();}});
-$('export').addEventListener('click',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));a.download='vp-supply-scenario.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);});$('import').addEventListener('change',async e=>{try{if(e.target.files[0])load(JSON.parse(await e.target.files[0].text()));}catch(err){alert(err.message);}e.target.value='';});
+$('reset-rules').addEventListener('click',()=>{const s=currentScenario(state);if(s.id!==1){s.rules={...DEFAULT_RULES};refresh();}});
+$('total-techs').addEventListener('change',e=>{state.rules.totalTechs=integer(e.target.value,1,500);for(const p of state.players)for(const q of p.points)q.tech=Math.min(q.tech,state.rules.totalTechs);refresh();});
+$('reset').addEventListener('click',()=>{if(confirm('Reset all players and rules to defaults?')){state=freshProject();selected=1;turn=155;hidden.clear();refresh();}});
+$('export').addEventListener('click',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));a.download='vp-supply-project.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);});$('import').addEventListener('change',async e=>{try{if(e.target.files[0])load(JSON.parse(await e.target.files[0].text()));}catch(err){alert(err.message);}e.target.value='';});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.select){selected=Number(d.select);render();}else if(d.visibility){const id=Number(d.visibility);hidden.has(id)?hidden.delete(id):hidden.add(id);render();}else if(d.duplicate){const p=state.players.find(p=>p.id===Number(d.duplicate));addPlayer(p.preset,p);}else if(d.remove){if(state.players.length<=1)return;state.players=state.players.filter(p=>p.id!==Number(d.remove));if(!state.players.some(p=>p.id===selected))selected=state.players[0].id;refresh();}else if(d.turn!==undefined)goto(d.turn);else if(d.deletePoint!==undefined){const t=Number(d.deletePoint);player().points=player().points.filter(q=>q.turn!==t);refresh();}else if(d.deleteCity!==undefined){checkpoint().cities.splice(Number(d.deleteCity),1);refresh();}
 });
 document.addEventListener('change',e=>{const el=e.target,d=el.dataset;
- if(d.rule){state.rules[d.rule]=integer(el.value,Number(el.min),Number(el.max));if(d.rule==='totalTechs')for(const p of state.players)for(const q of p.points)q.tech=Math.min(q.tech,state.rules.totalTechs);refresh();}
+ if(d.rule){const s=currentScenario(state);if(s.id===1)return;const field=RULE_FIELDS.find(([k])=>k===d.rule);if(field){s.rules[d.rule]=integer(el.value,field[2],field[3]);refresh();}}
  else if(d.player){player()[d.player]=integer(el.value,-200,500);refresh();}
  else if(d.snapshot){const s=checkpoint();s[d.snapshot]=integer(el.value,el.type==='select-one'?0:Number(el.min),el.type==='select-one'?7:Number(el.max));s.free=Math.min(s.free,s.units);refresh();}
  else if(d.city!==undefined){const c=checkpoint().cities[Number(d.city)];c[d.field]=el.type==='checkbox'?el.checked:el.type==='number'?integer(el.value,Number(el.min),Number(el.max)):el.value.slice(0,100);refresh();}
 });
 try{const v=localStorage.getItem('vp-supply-v1');if(v){state=validate(JSON.parse(v));selected=state.players[0].id;}}catch{}
-render();
+initComparison();render();
