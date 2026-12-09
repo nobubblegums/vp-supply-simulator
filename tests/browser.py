@@ -35,6 +35,7 @@ with sync_playwright() as pw:
     assert page.locator('[data-scenario]').nth(2).get_attribute('data-scenario')=='4'
     page.locator('[data-scenario="4"]').click()
     assert page.locator('#naval-split').is_checked()
+    assert '+10% population naval' in page.locator('#bonus-groups').inner_text()
     assert not page.locator('#policy-boosts').is_checked()
     page.locator('[data-scenario="1"]').click()
     page.locator('[data-select="3"]').click()
@@ -70,7 +71,7 @@ with sync_playwright() as pw:
     page.locator('[data-scenario="1"]').click()
     page.locator('[data-scenario="3"]').click()
     assert page.locator('#policy-boosts').is_checked()
-    page.get_by_text('Policy boost coefficients and finisher timing',exact=True).click()
+    page.get_by_text('Policy boost proposal coefficients and finisher timing',exact=True).click()
     page.locator('[data-policy-rule="guardhouseRate"]').fill('22')
     page.locator('[data-policy-rule="guardhouseRate"]').press('Tab')
     assert page.locator('[data-policy-rule="guardhouseRate"]').input_value()=='22'

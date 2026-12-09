@@ -33,10 +33,10 @@ function finisherTurn(r,g,preset){return Math.round((r[preset.toLowerCase()+'Fin
 const NAVAL_FIELDS=[
  ['navalBase','Starting naval supply',0,100],
  ['navalCity','Naval supply per coastal city',0,50],
- ['navalBuilding','Naval supply per coastal building',0,50],
+ ['navalBuilding','Lighthouse / Seaport flat naval supply (each)',0,50],['navalHarborRate','Harbor naval supply from population (%)',0,200],
  ['gpLandPercent','Great Person supply allocated to land (%)',0,100]
 ];
-const DEFAULT_NAVAL_RULES={navalSplit:0,navalBase:2,navalCity:1,navalBuilding:1,gpLandPercent:60};
+const DEFAULT_NAVAL_RULES={navalSplit:0,navalBase:2,navalCity:1,navalBuilding:1,navalHarborRate:10,gpLandPercent:60};
 function navalRules(r){return Object.fromEntries(Object.keys(DEFAULT_NAVAL_RULES).map(k=>[k,r?.[k]??DEFAULT_NAVAL_RULES[k]]));}
 function validateNavalRules(r){
  const q=navalRules(r);
