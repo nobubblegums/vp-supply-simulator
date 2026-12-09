@@ -14,7 +14,8 @@ function renderBonuses(s,r,g,p,resolved=resolveBonuses(s,r,g,p)){
    const effect=replaced.has(b.id)?'Replaced by unique building':d?(scope==='policy'?'Active':d.count+' eligible '+(d.count===1?'city':'cities')):'';
    return '<label class="bonus-option"><input type="checkbox" data-bonus="'+b.id+'" '+(active.has(b.id)?'checked':'')+'><span><b>'+esc(b.name)+'</b><small>'+esc(amount+' · '+suffix+(b.replaces?' · replaces '+BONUS_CATALOG[b.replaces].name:''))+'</small>'+(effect?'<small class="bonus-effect">'+esc(effect)+'</small>':'')+'</span></label>';
   }).join('');
-  return '<section class="bonus-group"><h3>'+esc(group)+'</h3><div class="bonus-options">'+body+'</div></section>';
+  const protection=items.some(b=>b.id==='guardhouse')?'<label class="small muted" title="Royal Guardhouse only; independent of policy boosts and city-count penalties"><input id="protect-guardhouse-tech" type="checkbox" data-pop-protection="protectGuardhouseTech" '+(r.protectGuardhouseTech?'checked':'')+'> Protect Royal Guardhouse from tech (scenario)</label>':'';
+  return '<section class="bonus-group"><h3>'+esc(group)+'</h3><div class="bonus-options">'+body+'</div>'+protection+'</section>';
  }).join('');
  $('named-source-detail').innerHTML=resolved.details.length?resolved.details.map(d=>{
   const b=BONUS_CATALOG[d.id]||d;const amount=r.navalSplit&&b.scope==='coastal'?'+'+(d.naval||0)+' naval':b.scope==='policy'?(d.flat?'+'+d.flat+' flat':'+'+d.rate+'% rate'):(d.flat?'+'+d.flat+' flat':'+'+Number((d.pop||0).toFixed(2))+' from population');

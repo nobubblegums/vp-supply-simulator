@@ -44,10 +44,10 @@ function validateNavalRules(r){
  for(const [k,,min,max] of NAVAL_FIELDS)if(!Number.isInteger(q[k])||q[k]<min||q[k]>max)throw Error('Invalid naval coefficient: '+k);
  return q;
 }
-const DEFAULT_PROTECTION_RULES={protectPolicyTech:0,protectTraitTech:0};
+const DEFAULT_PROTECTION_RULES={protectPolicyTech:0,protectTraitTech:0,protectGuardhouseTech:0,protectTraitPopTech:0};
 function protectionRules(r,defaultValue=0){
  const q={};
- for(const k of Object.keys(DEFAULT_PROTECTION_RULES)){q[k]=r?.[k]??defaultValue;if(![0,1].includes(q[k]))throw Error('Invalid technology protection: '+k);}
+ for(const k of Object.keys(DEFAULT_PROTECTION_RULES)){q[k]=r?.[k]??(['protectPolicyTech','protectTraitTech'].includes(k)?defaultValue:0);if(![0,1].includes(q[k]))throw Error('Invalid technology protection: '+k);}
  return q;
 }
 const DEFAULT_RULES = {totalTechs:82,baseEraReduction:100,flatTechMultiplier:100,popTechMultiplier:100,cityPenalty:5,puppetPercent:30,wearinessCap:34,basePerCity:1,basePopRate:20,aiPerCity:1,aiPopRate:20,baseOffset:0,techStartEra:0,cityPenaltyMode:0,popCityPenaltyBps:0,countAllCities:0,popCityExemptCount:0,...DEFAULT_POLICY_RULES,...DEFAULT_NAVAL_RULES,...DEFAULT_PROTECTION_RULES};
