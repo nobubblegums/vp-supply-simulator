@@ -74,7 +74,7 @@ function presetBonuses(preset,era,ancientBarracks=false,classicalDominance=false
  if(schedule!=='v04'){
   const stable=ids.indexOf('stable');if(stable>=0)ids.splice(stable,1);
   if(era>=1)ids.push('heroicEpic');
-  if(preset==='Tradition'&&era>=1)ids.push('guardhouse');
+  if(preset==='Tradition'&&(schedule==='v041'?era>=1:era>=2||era===1&&classicalDominance))ids.push('guardhouse');
  }
  if(preset==='Authority'&&(era>=2||era===1&&classicalDominance))ids.push('dominance');
  if(preset==='Authority'&&era>=6)ids.push('unitedFront');
@@ -94,9 +94,9 @@ function migrateBonusPlayers(x){
  const canonical=o=>Array.isArray(o)?o.map(canonical):o&&typeof o==='object'?Object.fromEntries(Object.keys(o).sort().map(k=>[k,canonical(o[k])])):o;
  for(const p of x.players){
   if(p.points.every(s=>Array.isArray(s.bonuses))){
-   // Update only stock v0.3/v0.4 timelines. Edited named schedules remain untouched.
+   // Update only stock v0.3/v0.4/v0.4.1 timelines. Edited named schedules remain untouched.
    const original=JSON.stringify(canonical(p.points));
-   if(!p.savedPresetId&&['v03','v04'].some(v=>original===JSON.stringify(canonical(makePlayer(p.preset,p.id,x.game,x.rules,false,v).points))))p.points=makePlayer(p.preset,p.id,x.game,x.rules).points;
+   if(!p.savedPresetId&&['v03','v04','v041'].some(v=>original===JSON.stringify(canonical(makePlayer(p.preset,p.id,x.game,x.rules,false,v).points))))p.points=makePlayer(p.preset,p.id,x.game,x.rules).points;
    continue;
   }
   const legacy=makePlayer(p.preset,p.id,x.game,x.rules,true);

@@ -7,7 +7,7 @@ const sNow=()=>snapshot(player(),turn);
 const activeRules=()=>scenarioRules(state);
 const result=(p,t)=>scenarioResult(state,currentScenario(state),p,t);
 const option=(v,label,sel)=>`<option value="${esc(v)}" ${String(v)===String(sel)?'selected':''}>${esc(label)}</option>`;
-const number=(label,value,min,max,attr)=>`<label class="field"><span>${esc(label)}</span><input type="number" min="${min}" max="${max}" step="1" value="${value}" ${attr}></label>`;
+const number=(label,value,min,max,attr,step=1)=>`<label class="field"><span>${esc(label)}</span><input type="number" min="${min}" max="${max}" step="${step}" value="${value}" ${attr}></label>`;
 const select=(label,items,sel,attr)=>`<label class="field"><span>${esc(label)}</span><select ${attr}>${items.map(([v,l])=>option(v,l,sel)).join('')}</select></label>`;
 const row=(label,value,cls='')=>`<div class="break-row ${cls}"><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`;
 function checkpoint(){const p=player();let s=p.points.find(q=>q.turn===turn);if(!s){s=sNow();p.points.push(s);p.points.sort((a,b)=>a.turn-b.turn);}return s;}
@@ -21,7 +21,8 @@ function renderChart(){
  const svg=$('chart'), w=900,h=310,L=55,R=22,T=34,B=38, iw=w-L-R,ih=h-T-B;
  const players=state.players.filter(p=>!hidden.has(p.id));const turns=state.game.turns;
  const showArmy=$('army').checked&&metric==='total',showPeace=$('peace').checked&&metric==='total';
- const value=(p,t)=>{const a=result(p,t),s=snapshot(p,t);switch(metric){case 'perCity':return a.total/Math.max(1,s.cities.length);case 'perPop':return a.total/Math.max(1,a.pop)*100;case 'tech':return a.tech;case 'headroom':return a.headroom;case 'production':return a.production;default:return a.total;}};
+ const value=(p,t)=>{const a=result(p,t);switch(metric){case 'perCity':return a.citySupplyPerCity;case 'perPop':return a.total/Math.max(1,a.pop)*100;case 'techReduction':return a.techReduction;default:return a.total;}};
+ $('metric-note').textContent=metric==='perCity'?'Final supply attributable to cities and their population, per owned city. Excludes empire-wide base, Great Person and global flat policy supply.':metric==='techReduction'?'Final supply lost to technology penalties only, holding every other input and modifier fixed.':'';
  const series=players.flatMap(p=>[{p,kind:'main',vals:Array.from({length:turns+1},(_,t)=>value(p,t))},...(showArmy?[{p,kind:'army',vals:Array.from({length:turns+1},(_,t)=>result(p,t).used)}]:[]),...(showPeace?[{p,kind:'peace',vals:Array.from({length:turns+1},(_,t)=>result(p,t).beforeWar)}]:[])]);
  const all=series.flatMap(x=>x.vals), lo=Math.min(0,...all),hi=Math.max(1,...all),step=Math.max(1,Math.ceil((hi-lo)/5/5)*5),min=Math.floor(lo/step)*step,max=Math.ceil(hi/step)*step||step;
  const x=t=>L+iw*t/turns,y=v=>T+ih*(1-(v-min)/(max-min));
@@ -55,7 +56,7 @@ function renderEditor(){
  $('player-advanced').innerHTML=PLAYER_FIELDS.map(([k,l])=>number(l,p[k],-200,500,`data-player="${k}"`)).join('');
  $('checkpoint-status').textContent=p.points.some(q=>q.turn===turn)?'Saved checkpoint':'Interpolated snapshot · editing creates a checkpoint';
  const extra=new Set(['policyFlat','policyPop','globalFlat','globalPop','puppetChange']);
- const snapshotField=([k,l,min,max])=>k==='era'?select(l,ERAS.map((e,i)=>[i,e]),s[k],'data-snapshot="'+k+'"'):number(l,s[k],min,k==='tech'?state.rules.totalTechs:max,'data-snapshot="'+k+'"');
+ const snapshotField=([k,l,min,max])=>k==='era'?select(l,ERAS.map((e,i)=>[i,e]),s[k],'data-snapshot="'+k+'"'):number(l,s[k],min,k==='tech'?state.rules.totalTechs:max,'data-snapshot="'+k+'"',k==='gp'?2:1);
  $('snapshot-fields').innerHTML=SNAP_FIELDS.filter(([k])=>!extra.has(k)).map(snapshotField).join('');
  $('snapshot-extra-fields').innerHTML=SNAP_FIELDS.filter(([k])=>extra.has(k)).map(snapshotField).join('');
  renderBonuses(s);
@@ -88,6 +89,8 @@ function validate(x){
  let last=-1;for(const q of g.eraPoints){if(!int(q.turn,0,g.turns)||q.turn<=last||!int(q.era,0,7))throw Error('Invalid global era point.');last=q.turn;}
  const ids=new Set();for(const p of x.players){if(!int(p.id,1,1e9)||ids.has(p.id)||typeof p.name!=='string'||p.name.length>100||!Object.hasOwn(PRESETS,p.preset)||!/^#[0-9a-f]{6}$/i.test(p.color)||typeof p.ai!=='boolean'||!int(p.difficulty,-1,7))throw Error('Invalid player.');ids.add(p.id);for(const [k] of PLAYER_FIELDS)if(!int(p[k],-200,500))throw Error('Invalid player modifier.');if(!Array.isArray(p.points)||p.points.length<2||p.points[0].turn!==0||p.points.at(-1).turn!==g.turns)throw Error('Missing endpoint.');last=-1;for(const s of p.points){if(!int(s.turn,0,g.turns)||s.turn<=last||!Array.isArray(s.cities)||s.cities.length>100)throw Error('Invalid checkpoint.');last=s.turn;for(const [k,,min,max] of SNAP_FIELDS)if(!int(s[k],min,k==='tech'?x.rules.totalTechs:max))throw Error('Invalid checkpoint field: '+k);if(s.free>s.units)throw Error('Supply-free units exceed military units.');const ci=new Set();for(const c of s.cities){if(!int(c.id,1,1e9)||ci.has(c.id)||typeof c.name!=='string'||c.name.length>100||!int(c.pop,1,1000)||!int(c.flat,-100,200)||!int(c.rate,-100,200)||typeof c.puppet!=='boolean'||typeof c.ignore!=='boolean')throw Error('Invalid city.');ci.add(c.id);}}}
  migrateBonusPlayers(x);
+ // Old odd amounts represented fractional GP events. Round down, including saved templates via validation.
+ for(const p of x.players)for(const s of p.points)s.gp=evenGpSupply(s.gp);
  for(const p of x.players)for(const s of p.points){if(!Array.isArray(s.bonuses)||s.bonuses.length>Object.keys(BONUS_CATALOG).length||new Set(s.bonuses).size!==s.bonuses.length||s.bonuses.some(id=>!Object.hasOwn(BONUS_CATALOG,id)))throw Error('Invalid named bonus.');for(const c of s.cities)if(typeof c.coastal!=='boolean')throw Error('Invalid coastal flag.');}
  validateCustomPresets(x,validate);
  x.nextId=Math.max(...ids)+1;return x;
@@ -110,7 +113,7 @@ document.addEventListener('change',e=>{const el=e.target,d=el.dataset;
  if(d.rule){const s=currentScenario(state);if(s.id===1)return;const field=RULE_FIELDS.find(([k])=>k===d.rule);if(field){s.rules[d.rule]=integer(el.value,field[2],field[3]);refresh();}}
  else if(d.bonus){const s=checkpoint();toggleBonusFrom(player().points,s.turn,d.bonus,el.checked,$('bonus-checkpoint-only').checked);refresh();}
  else if(d.player){player()[d.player]=integer(el.value,-200,500);refresh();}
- else if(d.snapshot){const s=checkpoint();s[d.snapshot]=integer(el.value,el.type==='select-one'?0:Number(el.min),el.type==='select-one'?7:Number(el.max));s.free=Math.min(s.free,s.units);refresh();}
+ else if(d.snapshot){const s=checkpoint();s[d.snapshot]=integer(el.value,el.type==='select-one'?0:Number(el.min),el.type==='select-one'?7:Number(el.max));if(d.snapshot==='gp')s.gp=evenGpSupply(s.gp);s.free=Math.min(s.free,s.units);refresh();}
  else if(d.city!==undefined){const c=checkpoint().cities[Number(d.city)];c[d.field]=el.type==='checkbox'?el.checked:el.type==='number'?integer(el.value,Number(el.min),Number(el.max)):el.value.slice(0,100);refresh();}
 });
 try{const v=localStorage.getItem('vp-supply-v1');if(v){state=validate(JSON.parse(v));selected=state.players[0].id;}}catch{}

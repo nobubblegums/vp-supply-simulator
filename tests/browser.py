@@ -18,7 +18,7 @@ with sync_playwright() as pw:
     page.get_by_text('Other global supply adjustments (manual)',exact=True).click();page.locator('[data-snapshot="policyFlat"]').fill('25');page.locator('[data-snapshot="policyFlat"]').press('Tab')
     assert page.locator('#checkpoint-status').inner_text()=='Saved checkpoint'
     assert page.locator('[data-snapshot="policyFlat"]').input_value()=='25'
-    page.locator('#add-city').click();assert page.locator('#cities tr').count()==5
+    page.locator('#add-city').click();assert page.locator('#cities tr').count()==7
     page.get_by_text('Save and manage custom player presets',exact=True).click()
     page.locator('[data-bonus="teocalli"]').check()
     page.locator('#custom-preset-name').fill('Faithful Tradition')
@@ -32,7 +32,10 @@ with sync_playwright() as pw:
     page.locator('[data-remove]').last.click();assert page.locator('#player-count').inner_text()=='9 / 10'
     page.locator('#army').check();assert page.locator('#chart path').count()==18
     page.locator('#peace').check();assert page.locator('#chart path').count()==27
-    page.locator('#metric').select_option('headroom');assert page.locator('#chart path').count()==9
+    page.locator('#metric').select_option('techReduction');assert page.locator('#chart path').count()==9
+    assert page.locator('[data-snapshot="gp"]').get_attribute('step')=='2'
+    page.locator('[data-snapshot="gp"]').fill('7');page.locator('[data-snapshot="gp"]').press('Tab')
+    assert page.locator('[data-snapshot="gp"]').input_value()=='6'
     assert page.evaluate('JSON.parse(window._saved).players.length')==9
     page.set_viewport_size({'width':390,'height':844});assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     assert not errors,errors
