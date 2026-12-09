@@ -11,9 +11,9 @@
 <div id="comparison-view" hidden><section class="panel"><div class="section-head"><div><div class="eyebrow">01 / COMPARE</div><h2>Proposal impact by player</h2></div><div class="chart-options"><select id="compare-metric" aria-label="Comparison metric"><option value="total">Military supply</option><option value="beforeWar">Peacetime supply</option><option value="headroom">Headroom</option><option value="production">Production penalty (%)</option></select><select id="compare-mode" aria-label="Comparison mode"><option value="absolute">Absolute</option><option value="delta">Change vs current VP</option><option value="percent">% change vs current VP</option></select></div></div><div id="compare-legend" class="legend"></div><div id="compare-charts" class="comparison-grid"></div><p class="small muted">Same scale across players. Relative change uses absolute baseline magnitude; zero baselines are omitted. Click a chart to inspect that turn for the selected scenario.</p></section><section class="panel"><div class="section-head"><div><div class="eyebrow">02 / SUMMARY</div><h2>Scenario report</h2></div><button id="report-csv">Export CSV</button></div><div id="scenario-report" class="scroll"></div><p class="muted small">Averages weight all included players and all simulated turns equally. Army size is held fixed across proposals, so over-cap exposure is conditional on the supplied army trajectories.</p></section><section class="panel"><div class="section-head"><div><div class="eyebrow">03 / ERA IMPACT</div><h2>Era-average supply by player</h2></div><select id="matrix-scenario" aria-label="Scenario for era matrix"></select></div><div id="era-matrix" class="scroll"></div><p class="small muted">Era groups use the shared global game era. Cells show mean military supply difference from current VP, irrespective of the selected chart metric.</p></section></div><div id="within-view"><div class="layout"><aside class="panel roster"><div class="section-head"><h2>Players</h2><span id="player-count" class="muted"></span></div><div id="player-list"></div><div class="add"><select id="add-preset" aria-label="New player preset"><option>Tradition</option><option>Progress</option><option>Authority</option></select><button id="add" class="primary">+ Add</button></div><p class="muted small">Select a player to inspect or edit. Duplicate to compare a counterfactual. Maximum 10 players.</p></aside>
 <section class="panel chart-panel"><div class="section-head"><div><div class="eyebrow">01 / COMPARE</div><h2>Supply over time</h2></div><select id="metric" aria-label="Chart metric"><option value="total">Military supply</option><option value="headroom">Supply headroom</option><option value="perCity">Supply per city</option><option value="perPop">Supply per 100 citizens</option><option value="tech">Technology progress (%)</option><option value="production">Production penalty (%)</option></select></div><div class="chart-wrap"><svg id="chart" role="img" aria-label="Supply progression line chart. Use the timeline control for exact turn selection."></svg></div><div id="chart-legend" class="legend"></div><div class="chart-options"><label><input id="army" type="checkbox"> Supply used</label><label><input id="peace" type="checkbox"> Peacetime cap</label></div><div class="timeline"><div class="section-head"><b id="turn-label"></b><label>Turn <input id="turn-number" type="number" min="0" max="400" aria-label="Selected turn"></label></div><input id="timeline" type="range" min="0" max="400" value="155" aria-label="Game timeline"><div class="range-labels"><span>Ancient start</span><span>Game end</span></div></div></section></div>
 <section class="panel"><div class="section-head"><div><div class="eyebrow">02 / INSPECT</div><h2>Supply breakdown · <span id="focus-name"></span></h2></div></div><div id="kpis" class="kpis"></div><div class="two"><div><h3>Supply sources</h3><div id="sources"></div><details><summary>Detailed source attribution</summary><div id="detail"></div><h4>Named bonus totals (before puppet / tech / empire modifiers)</h4><div id="named-source-detail"></div></details></div><div><h3>Empire-wide modifiers</h3><div id="modifiers"></div></div></div><details><summary>Marginal and counterfactual analysis</summary><p class="small muted">Changes to the selected snapshot, holding other inputs constant. Technology effects exclude changes to era or buildings.</p><div id="marginal"></div></details></section>
-<section class="panel"><div class="section-head"><div><div class="eyebrow">03 / EDIT</div><h2>Selected player</h2></div></div><div class="fields"><label class="field"><span>Player name</span><input id="name" maxlength="100"></label><label class="field"><span>Initialize from preset</span><div class="inline"><select id="preset"><option>Tradition</option><option>Progress</option><option>Authority</option></select><button id="apply-preset">Apply</button></div></label><label class="field"><span>Handicap</span><select id="difficulty-player"></select></label><label class="field"><span>AI-controlled</span><input id="ai" type="checkbox"></label></div><details><summary>Player-wide traits and handicap overrides</summary><p class="muted small">Additional values are added to the difficulty defaults. AI normally uses AI_DEFAULT plus game difficulty AI bonuses.</p><div id="player-advanced" class="fields"></div></details><div class="section-head snapshot-head"><div><h3>Snapshot inputs</h3><span class="muted small" id="checkpoint-status"></span></div><button id="save-point">Save checkpoint</button></div><div id="snapshot-fields" class="fields"></div><details><summary>Other global supply adjustments (manual)</summary><div id="snapshot-extra-fields" class="fields"></div></details><div class="section-head snapshot-head"><div><h3>Player supply bonuses</h3><span class="muted small" id="bonus-summary"></span></div><label class="small muted"><input type="checkbox" id="bonus-checkpoint-only"> Change this checkpoint only</label></div><p class="small muted">Toggle a source at the selected turn. By default this applies from this turn onward, to all eligible cities (including newly founded cities). Wonders count once in the first non-puppet city, or the first city if all are puppets. Building and policy acquisition schedules are illustrative; prerequisites and wonder exclusivity between players are not enforced.</p><p id="legacy-bonus-note" class="small" hidden>Imported legacy snapshot: existing aggregate bonuses were preserved as manual adjustments. Named bonuses are additive; clear the corresponding manual amounts or reapply a preset before enabling the same sources.</p><div id="bonus-groups" class="bonus-grid"></div><div class="section-head snapshot-head"><div><h3>Individual cities</h3><span class="muted small" id="city-count"></span></div><button id="add-city">+ Add city</button></div><p class="muted small">Mark each city coastal or inland. Common bonuses are applied automatically. Excluded means IsIgnoreCityForHappiness, not puppet. <label><input type="checkbox" id="show-custom-city"> Show other manual city bonuses</label></p><div class="scroll"><table class="city-table" id="city-table"><thead><tr><th>City</th><th>Population</th><th>Coastal</th><th class="custom-city">Other flat</th><th class="custom-city">Other pop. rate (pp)</th><th>Puppet</th><th>Excluded</th><th></th></tr></thead><tbody id="cities"></tbody></table></div><div class="section-head snapshot-head"><div><h3>Development timeline</h3><span class="muted small">Click a checkpoint to edit it. Technology, military size, weariness and existing-city populations interpolate; other state changes step at checkpoints.</span></div></div><div class="scroll"><table><thead><tr><th>Turn</th><th>Era</th><th>Techs</th><th>Cities</th><th>Population</th><th>Global flat</th><th>GP supply</th><th>Weariness</th><th>Supply</th><th></th></tr></thead><tbody id="points"></tbody></table></div><p class="muted small">Edits affect the selected checkpoint, not later checkpoints. Add intermediate checkpoints to shape the trajectory. The initial and final checkpoints are retained.</p></section>
+<section class="panel"><div class="section-head"><div><div class="eyebrow">03 / EDIT</div><h2>Selected player</h2></div></div><div class="fields"><label class="field"><span>Player name</span><input id="name" maxlength="100"></label><label class="field"><span>Initialize from preset</span><div class="inline"><select id="preset"><option>Tradition</option><option>Progress</option><option>Authority</option></select><button id="apply-preset">Apply</button></div></label><label class="field"><span>Handicap</span><select id="difficulty-player"></select></label><label class="field"><span>AI-controlled</span><input id="ai" type="checkbox"></label></div><details><summary>Save and manage custom player presets</summary><p class="small muted">Save the entire selected player, including the full development timeline, named bonuses and coastal flags. Saved presets appear in both preset selectors and are included in project exports. Resetting the project keeps saved presets.</p><div class="fields"><label class="field"><span>Preset name</span><input id="custom-preset-name" maxlength="100" placeholder="e.g. Coastal Authority"></label><label class="field"><span id="saved-preset-count"></span><button id="save-player-preset">Save / replace preset</button></label><label class="field"><span>Delete saved preset</span><div class="inline"><select id="saved-preset-delete"></select><button id="delete-player-preset">Delete</button></div></label></div><p id="preset-feedback" class="small muted" role="status"></p></details><details><summary>Player-wide traits and handicap overrides</summary><p class="muted small">Additional values are added to the difficulty defaults. AI normally uses AI_DEFAULT plus game difficulty AI bonuses.</p><div id="player-advanced" class="fields"></div></details><div class="section-head snapshot-head"><div><h3>Snapshot inputs</h3><span class="muted small" id="checkpoint-status"></span></div><button id="save-point">Save checkpoint</button></div><div id="snapshot-fields" class="fields"></div><details><summary>Other global supply adjustments (manual)</summary><div id="snapshot-extra-fields" class="fields"></div></details><div class="section-head snapshot-head"><div><h3>Player supply bonuses</h3><span class="muted small" id="bonus-summary"></span></div><label class="small muted"><input type="checkbox" id="bonus-checkpoint-only"> Change this checkpoint only</label></div><p class="small muted">Toggle a source at the selected turn. By default this applies from this turn onward, to all eligible cities (including newly founded cities). Wonders count once in the first non-puppet city, or the first city if all are puppets. Stock presets assume immediate universal common-building coverage by unlock era, roughly half coastal cities, no optional buildings or wonders, and Authority adopts Dominance then United Front. Actual research order, construction delays and wonder exclusivity are not simulated. Toggle any source to customize.</p><p id="legacy-bonus-note" class="small" hidden>Imported legacy snapshot: existing aggregate bonuses were preserved as manual adjustments. Named bonuses are additive; clear the corresponding manual amounts or reapply a preset before enabling the same sources.</p><div id="bonus-groups" class="bonus-grid"></div><div class="section-head snapshot-head"><div><h3>Individual cities</h3><span class="muted small" id="city-count"></span></div><button id="add-city">+ Add city</button></div><p class="muted small">Mark each city coastal or inland. Common bonuses are applied automatically. Excluded means IsIgnoreCityForHappiness, not puppet. <label><input type="checkbox" id="show-custom-city"> Show other manual city bonuses</label></p><div class="scroll"><table class="city-table" id="city-table"><thead><tr><th>City</th><th>Population</th><th>Coastal</th><th class="custom-city">Other flat</th><th class="custom-city">Other pop. rate (pp)</th><th>Puppet</th><th>Excluded</th><th></th></tr></thead><tbody id="cities"></tbody></table></div><div class="section-head snapshot-head"><div><h3>Development timeline</h3><span class="muted small">Click a checkpoint to edit it. Technology, military size, weariness and existing-city populations interpolate; other state changes step at checkpoints.</span></div></div><div class="scroll"><table><thead><tr><th>Turn</th><th>Era</th><th>Techs</th><th>Cities</th><th>Population</th><th>Global flat</th><th>GP supply</th><th>Weariness</th><th>Supply</th><th></th></tr></thead><tbody id="points"></tbody></table></div><p class="muted small">Edits affect the selected checkpoint, not later checkpoints. Add intermediate checkpoints to shape the trajectory. The initial and final checkpoints are retained.</p></section>
 <section class="panel"><div class="eyebrow">04 / RULES</div><h2>Shared game settings</h2><div class="fields"><label class="field"><span>Total technologies (shared)</span><input id="total-techs" type="number" min="1" max="500"></label><label class="field"><span>Game difficulty</span><select id="game-difficulty"></select></label><label class="field"><span>Starting era supply bonus</span><select id="start-era"></select></label><label class="field"><span>Global game era at selected turn</span><select id="game-era"></select></label></div><details><summary>Selected scenario balance coefficients</summary><p class="muted small">Current VP is read-only. Population-rate mode subtracts percentage points from each city’s combined recruitment rate before the tech divisor; the rate cannot fall below zero. 50 basis points = 0.5 percentage points. The tech start era gates the full technology divisor (not a gradual ramp).</p><div id="rule-fields" class="fields"></div><button id="reset-rules">Restore upstream defaults</button></details><details><summary>Implementation and source notes</summary><p>Major civilizations only. Integer truncation follows the DLL at the original arithmetic stages. Base supply loses player-era supply; handicap scaling uses the global era. Puppet contributions are weighted before rounding; the effective city count excludes puppets and ignored cities with a minimum of one for a nonempty empire.</p><p>Default trajectories are illustrative, not claims about optimal strategies or typical VP outcomes. Named building and policy toggles are supplemented by optional manual adjustments; this version does not simulate acquisition prerequisites, combat, research, economic growth or the game's global era derivation. Supply-free units are not the same as maintenance-free units.</p><p>Sources: <a href="https://github.com/VoxPopuliTeam/Vox-Populi/blob/30c62b947f67a827efc4a6dcce5d3f60f10a5018/CvGameCoreDLL_Expansion2/CvPlayer.cpp#L17348-L17680">DLL calculation</a> · <a href="https://github.com/VoxPopuliTeam/Vox-Populi/tree/30c62b947f67a827efc4a6dcce5d3f60f10a5018/%282%29%20Vox%20Populi/Database%20Changes">VP database changes</a> · <a href="https://github.com/nobubblegums/Community-Patch-DLL/tree/bugfix/supply-breakdown">Breakdown reference</a>.</p></details></section>
-</div><footer>VP Supply Simulator · prototype 0.3 · unofficial companion · changes saved locally in this browser</footer></main>
+</div><footer>VP Supply Simulator · prototype 0.4 · unofficial companion · changes saved locally in this browser</footer></main>
 <script>/* Source-pinned balance data. Technology count is inferred from TechTreeSweeps, not a loaded DB. */
 const UPSTREAM = '30c62b947f67a827efc4a6dcce5d3f60f10a5018';
 const ERAS = ['Ancient','Classical','Medieval','Renaissance','Industrial','Modern','Atomic','Information'];
@@ -92,12 +92,21 @@ function resolveBonuses(s){
  }
  return {cities,policyFlat,policyPop,details};
 }
-function presetBonuses(preset,i){
+function v03PresetBonuses(preset,i){
  const ids=[];
  if(i>=1)ids.push('barracks','lighthouse');
  if(i>=3)ids.push('armory','stable','harbor','heroicEpic');
  if(i>=5)ids.push('academy','seaport');
  if(preset==='Authority'&&i>=2)ids.push('dominance');
+ return ids;
+}
+// Verified unlock techs, approximated by era rather than simulated research order.
+// Barracks (Military Strategy) is added at the midpoint of Ancient by makePlayer.
+const COMMON_UNLOCK_ERAS={barracks:0,lighthouse:1,armory:2,stable:2,harbor:2,seaport:4,academy:4};
+function presetBonuses(preset,era,ancientBarracks=false,classicalDominance=false){
+ const ids=Object.keys(COMMON_UNLOCK_ERAS).filter(id=>id==='barracks'?(era>0||ancientBarracks):era>=COMMON_UNLOCK_ERAS[id]);
+ if(preset==='Authority'&&(era>=2||era===1&&classicalDominance))ids.push('dominance');
+ if(preset==='Authority'&&era>=6)ids.push('unitedFront');
  return ids;
 }
 function toggleBonusFrom(points,turn,id,checked,onlyCheckpoint=false){
@@ -113,7 +122,12 @@ function migrateBonusPlayers(x){
  // Edited/imported legacy projects retain every manual amount; no guessing or double counting.
  const canonical=o=>Array.isArray(o)?o.map(canonical):o&&typeof o==='object'?Object.fromEntries(Object.keys(o).sort().map(k=>[k,canonical(o[k])])):o;
  for(const p of x.players){
-  if(p.points.every(s=>Array.isArray(s.bonuses)))continue;
+  if(p.points.every(s=>Array.isArray(s.bonuses))){
+   // Update only stock v0.3 timelines. Edited named schedules remain untouched.
+   const old=makePlayer(p.preset,p.id,x.game,x.rules,false,'v03');
+   if(!p.savedPresetId&&JSON.stringify(canonical(p.points))===JSON.stringify(canonical(old.points)))p.points=makePlayer(p.preset,p.id,x.game,x.rules).points;
+   continue;
+  }
   const legacy=makePlayer(p.preset,p.id,x.game,x.rules,true);
   const isOriginal=JSON.stringify(canonical(p.points))===JSON.stringify(canonical(legacy.points));
   if(isOriginal){p.points=makePlayer(p.preset,p.id,x.game,x.rules).points;continue;}
@@ -178,7 +192,7 @@ const PRESETS={
 };
 const PLAYER_FIELDS=[['traitBase','Trait base supply'],['traitCity','Trait flat per city'],['traitPop','Trait population rate (%)'],['traitPuppet','Trait puppet modifier (pp)'],['handicapBase','Extra handicap base'],['handicapCity','Extra handicap per city'],['handicapPop','Extra handicap population rate (pp)'],['handicapEraFlat','Handicap flat per global era'],['handicapPct','Handicap final modifier (pp)'],['handicapEraPct','Handicap modifier per global era (pp)']];
 const SNAP_FIELDS=[['tech','Technologies known',0,500],['era','Player era',0,7],['policyFlat','Other global flat supply (manual)',-100,200],['policyPop','Other global population rate (pp, manual)',-100,200],['globalFlat','Other global flat per city (manual)',-100,200],['globalPop','Other global population rate (pp, manual)',-100,200],['puppetChange','Other puppet modifier (pp)',-100,200],['gp','Accumulated GP supply',0,200],['units','Military units',0,1000],['free','Supply-free units',0,1000],['weariness','Highest war weariness (%)',0,100]];
-function makePlayer(preset,id,game,rules,legacy=false){
+function makePlayer(preset,id,game,rules,legacy=false,schedule='current'){
  const p={id,name:preset,preset,color:COLORS[(id-1)%COLORS.length],ai:false,difficulty:-1,points:[]};
  PLAYER_FIELDS.forEach(([k])=>p[k]=0);
  const data=PRESETS[preset]||PRESETS.Tradition;
@@ -189,12 +203,30 @@ function makePlayer(preset,id,game,rules,legacy=false){
   const remaining=pop-cap;
   for(let j=0;j<n;j++){
    const cp=j===0?cap:Math.floor(remaining/(n-1))+(j<=remaining%(n-1)?1:0);
-   const coast=j%3===0; const age=i-(p.points.findIndex(q=>q.cities.some(c=>c.id===j+1))<0?i:p.points.findIndex(q=>q.cities.some(c=>c.id===j+1)));
+   const coast=legacy||schedule==='v03'?j%3===0:j%2===0; const age=i-(p.points.findIndex(q=>q.cities.some(c=>c.id===j+1))<0?i:p.points.findIndex(q=>q.cities.some(c=>c.id===j+1)));
    // Approximate acquisition schedule for +1 Barracks, Armory, Academy, Lighthouse, Harbor, Seaport, Stable.
    const flat=(i>=1&&age>=0?1:0)+(i>=3&&age>=1?1:0)+(i>=5&&age>=1?1:0)+(coast&&i>=1?1:0)+(coast&&i>=3&&age>=1?1:0)+(coast&&i>=5&&age>=1?1:0)+(j%2===0&&i>=3&&age>=1?1:0)+(j===0&&i>=3?3:0);
    cities.push({id:j+1,name:j===0?'Capital':`City ${j+1}`,pop:Math.max(1,cp),flat:legacy?flat:0,rate:0,...(legacy?{}:{coastal:coast}),puppet:preset==='Authority'&&i>=3&&j>=n-2,ignore:false});
   }
-  p.points.push({turn:Math.round(START_TURNS[i]/400*game.turns),era:Math.max(game.startEra,Math.min(i,7)),tech:Math.max(0,Math.round(data.tech[i]/82*rules.totalTechs)),policyFlat:legacy&&preset==='Authority'&&i>=2?5:0,policyPop:0,globalFlat:0,globalPop:0,puppetChange:0,gp:Math.max(0,i-2)*(preset==='Authority'?2:1),units:data.units[i],free:0,weariness:preset==='Authority'?[0,5,20,35,0,45,10,25,0][i]:0,cities,...(legacy?{}:{bonuses:presetBonuses(preset,i)})});
+  p.points.push({turn:Math.round(START_TURNS[i]/400*game.turns),era:Math.max(game.startEra,Math.min(i,7)),tech:Math.max(0,Math.round(data.tech[i]/82*rules.totalTechs)),policyFlat:legacy&&preset==='Authority'&&i>=2?5:0,policyPop:0,globalFlat:0,globalPop:0,puppetChange:0,gp:Math.max(0,i-2)*(preset==='Authority'?2:1),units:data.units[i],free:0,weariness:preset==='Authority'?[0,5,20,35,0,45,10,25,0][i]:0,cities,...(legacy?{}:{bonuses:schedule==='v03'?v03PresetBonuses(preset,i):presetBonuses(preset,Math.max(game.startEra,Math.min(i,7)))})});
+ }
+ // Research and policy choices are not simulated: represent Ancient Barracks
+ // and Classical Dominance with extra, synthetic mid-era checkpoints.
+ if(!legacy&&schedule!=='v03'){
+  const midpoints=[[0,1,game.startEra===0],[1,2,preset==='Authority'&&game.startEra<=1]];
+  for(const [a,b,enabled] of midpoints){
+   if(!enabled)continue;
+   const t=Math.round((START_TURNS[a]+START_TURNS[b])/2/400*game.turns);
+   if(p.points.some(s=>s.turn===t))continue;
+   const s=snapshot(p,t);s.bonuses=presetBonuses(preset,s.era,a===0,a===1);
+   p.points.push(s);p.points.sort((x,y)=>x.turn-y.turn);
+  }
+  // With a Classical advanced start, Dominance should persist across any
+  // subsequent Classical checkpoints once its synthetic adoption occurs.
+  if(preset==='Authority'&&game.startEra===1){
+   const t=Math.round((START_TURNS[1]+START_TURNS[2])/2/400*game.turns);
+   for(const s of p.points)if(s.turn>=t&&s.era===1&&!s.bonuses.includes('dominance'))s.bonuses.push('dominance');
+  }
  }
  return p;
 }
@@ -209,7 +241,7 @@ function snapshot(p,t){
  s.free=Math.min(s.free,s.units);return s;
 }
 function gameEra(g,t){return g.eraPoints.reduce((e,x)=>x.turn<=t?x.era:e,g.startEra);}
-function initialState(){const x=defaults();return {...x,players:Object.keys(PRESETS).map((k,i)=>makePlayer(k,i+1,x.game,x.rules)),nextId:4};}
+function initialState(){const x=defaults();return {...x,players:Object.keys(PRESETS).map((k,i)=>makePlayer(k,i+1,x.game,x.rules)),nextId:4,customPresets:[]};}
 
 /* One shared pool of player trajectories; rulesets are independent. */
 const SCENARIO_COLORS=['#aeb9ca','#66cfc1','#e9b46b','#c79af1','#ed8496'];
@@ -243,6 +275,54 @@ function relativeValue(v,b,mode){return mode==='delta'?v-b:mode==='percent'?(b==
 function scenarioReport(series){
  const all=series.flat(),endCaps=series.map(a=>a.at(-1).total);
  return {mean:average(all.map(a=>a.total)),end:average(endCaps),peak:Math.max(...all.map(a=>a.total)),gap:Math.max(...endCaps)-Math.min(...endCaps),over:100*all.filter(a=>a.excess>0).length/all.length,warLoss:average(all.map(a=>a.beforeWar-a.total)),penalty:average(all.map(a=>a.production))};
+}
+
+/* Reusable custom player templates. Store complete trajectories, not just active checkboxes. */
+const MAX_CUSTOM_PRESETS=30;
+function presetChoices(x){return [...Object.keys(PRESETS).map(k=>[k,k]),...(x.customPresets||[]).map(q=>['saved:'+q.id,'Saved: '+q.name])];}
+function storePlayerPreset(x,p,name){
+ name=String(name).trim().slice(0,100);
+ if(!name)throw Error('Enter a preset name.');
+ x.customPresets??=[];
+ const found=x.customPresets.find(q=>q.name.toLowerCase()===name.toLowerCase());
+ if(!found&&x.customPresets.length>=MAX_CUSTOM_PRESETS)throw Error('Maximum '+MAX_CUSTOM_PRESETS+' saved presets.');
+ const id=found?.id??Math.max(0,...x.customPresets.map(q=>q.id))+1;
+ const player=copy(p);delete player.savedPresetId;
+ const entry={id,name,player,turns:x.game.turns,totalTechs:x.rules.totalTechs};
+ if(found)x.customPresets[x.customPresets.indexOf(found)]=entry;else x.customPresets.push(entry);
+ return entry;
+}
+function removePlayerPreset(x,id){
+ x.customPresets=(x.customPresets||[]).filter(q=>q.id!==id);
+ for(const p of x.players)if(p.savedPresetId===id)delete p.savedPresetId;
+}
+function makePlayerFromChoice(x,key,id){
+ if(Object.hasOwn(PRESETS,key))return makePlayer(key,id,x.game,x.rules);
+ const q=(x.customPresets||[]).find(q=>'saved:'+q.id===key);
+ if(!q)throw Error('Unknown player preset.');
+ const p=copy(q.player);p.id=id;p.name=q.name;p.savedPresetId=q.id;
+ // Preserve relative timeline if a saved template is used after changing game length.
+ const byTurn=new Map();
+ for(const s of p.points){
+  s.turn=Math.round(s.turn*x.game.turns/q.turns);
+  s.tech=clamp(Math.round(s.tech*x.rules.totalTechs/q.totalTechs),0,x.rules.totalTechs);
+  byTurn.set(s.turn,s);
+ }
+ p.points=[...byTurn.values()].sort((a,b)=>a.turn-b.turn);
+ return p;
+}
+function validateCustomPresets(x,validateProject){
+ if(x.customPresets===undefined)x.customPresets=[];
+ if(!Array.isArray(x.customPresets)||x.customPresets.length>MAX_CUSTOM_PRESETS)throw Error('Invalid saved presets.');
+ const ids=new Set(),names=new Set(),int=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max;
+ for(const q of x.customPresets){
+  if(!q||!int(q.id,1,1e9)||ids.has(q.id)||typeof q.name!=='string'||!q.name.trim()||q.name.length>100||names.has(q.name.toLowerCase())||!int(q.turns,8,800)||!int(q.totalTechs,1,500)||!q.player)throw Error('Invalid saved preset.');
+  ids.add(q.id);names.add(q.name.toLowerCase());
+  // Reuse the player/project schema validator with an empty preset collection.
+  const test={rules:{...DEFAULT_RULES,totalTechs:q.totalTechs},game:{...x.game,turns:q.turns,eraPoints:[{turn:0,era:0}]},players:[copy(q.player)],customPresets:[]};
+  const p=validateProject(test).players[0];delete p.savedPresetId;q.player=p;
+ }
+ for(const p of x.players)if(!ids.has(p.savedPresetId))delete p.savedPresetId;
 }
 
 /* Scenario management and high-level comparison UI. */
@@ -343,6 +423,34 @@ function renderBonuses(s){
  }).join(''):'<p class="small muted">No named bonuses at this checkpoint.</p>';
 }
 
+/* UI for saving, applying and removing reusable player templates. */
+function renderPresetChoices(p){
+ const choices=presetChoices(state),add=$('add-preset'),selectedAdd=add.value;
+ add.innerHTML=choices.map(([v,n])=>option(v,n,selectedAdd)).join('');
+ if(!choices.some(([v])=>v===selectedAdd))add.value='Tradition';
+ const selectedKey=p.savedPresetId?'saved:'+p.savedPresetId:p.preset;
+ $('preset').innerHTML=choices.map(([v,n])=>option(v,n,selectedKey)).join('');
+ const list=$('saved-preset-delete'),previous=list.value;
+ list.innerHTML=option('','Choose saved preset',previous)+(state.customPresets||[]).map(q=>option(q.id,q.name,previous)).join('');
+ if(!(state.customPresets||[]).some(q=>String(q.id)===previous))list.value='';
+ $('delete-player-preset').disabled=!list.value;
+ $('saved-preset-count').textContent=(state.customPresets||[]).length+' / '+MAX_CUSTOM_PRESETS+' saved';
+}
+function initPresetControls(){
+ $('save-player-preset').addEventListener('click',()=>{
+  const name=$('custom-preset-name').value.trim();
+  if(!name){$('custom-preset-name').focus();return;}
+  if((state.customPresets||[]).some(q=>q.name.toLowerCase()===name.toLowerCase())&&!confirm('Replace the saved preset with this name?'))return;
+  try{const entry=storePlayerPreset(state,player(),name);player().savedPresetId=entry.id;$('custom-preset-name').value='';refresh();$('preset-feedback').textContent='Saved '+entry.name+'.';}catch(e){$('preset-feedback').textContent=e.message;}
+ });
+ $('saved-preset-delete').addEventListener('change',e=>$('delete-player-preset').disabled=!e.target.value);
+ $('delete-player-preset').addEventListener('click',()=>{
+  const id=Number($('saved-preset-delete').value);
+  if(!id||!confirm('Delete this saved preset? Existing players will not change.'))return;
+  removePlayerPreset(state,id);refresh();$('preset-feedback').textContent='Preset deleted.';
+ });
+}
+
 const $=id=>document.getElementById(id);
 let state=freshProject(), selected=1, turn=155, hidden=new Set(), metric='total';
 const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -395,7 +503,8 @@ function renderBreakdown(){
 }
 function renderEditor(){
  const p=player(),s=sNow();
- $('name').value=p.name;$('preset').value=p.preset;$('ai').checked=p.ai;$('difficulty-player').innerHTML=[[-1,'Use game / AI default'],...DIFFICULTIES.map((x,i)=>[i,x])].map(([i,n])=>option(i,n,p.difficulty)).join('');
+ renderPresetChoices(p);
+ $('name').value=p.name;$('ai').checked=p.ai;$('difficulty-player').innerHTML=[[-1,'Use game / AI default'],...DIFFICULTIES.map((x,i)=>[i,x])].map(([i,n])=>option(i,n,p.difficulty)).join('');
  $('player-advanced').innerHTML=PLAYER_FIELDS.map(([k,l])=>number(l,p[k],-200,500,`data-player="${k}"`)).join('');
  $('checkpoint-status').textContent=p.points.some(q=>q.turn===turn)?'Saved checkpoint':'Interpolated snapshot · editing creates a checkpoint';
  const extra=new Set(['policyFlat','policyPop','globalFlat','globalPop','puppetChange']);
@@ -418,7 +527,7 @@ function render(){
  turn=clamp(turn,0,state.game.turns);$('timeline').max=state.game.turns;$('timeline').value=turn;$('turn-number').max=state.game.turns;$('turn-number').value=turn;$('turn-label').textContent=`Turn ${turn} · ${ERAS[gameEra(state.game,turn)]}`;
  renderScenarios();renderPlayers();renderChart();renderBreakdown();renderEditor();renderGame();if(view==='compare')renderComparison();
 }
-function addPlayer(preset,duplicate){if(state.players.length>=10)return;const id=state.nextId++;let p=duplicate?{...copy(duplicate),id,name:duplicate.name+' copy'}:makePlayer(preset,id,state.game,state.rules);const used=new Set(state.players.map(x=>x.color));p.color=COLORS.find(x=>!used.has(x))||COLORS[0];state.players.push(p);selected=id;refresh();}
+function addPlayer(preset,duplicate){if(state.players.length>=10)return;const id=state.nextId++;let p=duplicate?{...copy(duplicate),id,name:(duplicate.name+' copy').slice(0,100)}:makePlayerFromChoice(state,preset,id);const used=new Set(state.players.map(x=>x.color));p.color=COLORS.find(x=>!used.has(x))||COLORS[0];state.players.push(p);selected=id;refresh();}
 function goto(t){turn=integer(t,0,state.game.turns);render();}
 function validate(x){
  // Validate imported state against the supported schema and numeric ranges.
@@ -432,18 +541,19 @@ function validate(x){
  const ids=new Set();for(const p of x.players){if(!int(p.id,1,1e9)||ids.has(p.id)||typeof p.name!=='string'||p.name.length>100||!Object.hasOwn(PRESETS,p.preset)||!/^#[0-9a-f]{6}$/i.test(p.color)||typeof p.ai!=='boolean'||!int(p.difficulty,-1,7))throw Error('Invalid player.');ids.add(p.id);for(const [k] of PLAYER_FIELDS)if(!int(p[k],-200,500))throw Error('Invalid player modifier.');if(!Array.isArray(p.points)||p.points.length<2||p.points[0].turn!==0||p.points.at(-1).turn!==g.turns)throw Error('Missing endpoint.');last=-1;for(const s of p.points){if(!int(s.turn,0,g.turns)||s.turn<=last||!Array.isArray(s.cities)||s.cities.length>100)throw Error('Invalid checkpoint.');last=s.turn;for(const [k,,min,max] of SNAP_FIELDS)if(!int(s[k],min,k==='tech'?x.rules.totalTechs:max))throw Error('Invalid checkpoint field: '+k);if(s.free>s.units)throw Error('Supply-free units exceed military units.');const ci=new Set();for(const c of s.cities){if(!int(c.id,1,1e9)||ci.has(c.id)||typeof c.name!=='string'||c.name.length>100||!int(c.pop,1,1000)||!int(c.flat,-100,200)||!int(c.rate,-100,200)||typeof c.puppet!=='boolean'||typeof c.ignore!=='boolean')throw Error('Invalid city.');ci.add(c.id);}}}
  migrateBonusPlayers(x);
  for(const p of x.players)for(const s of p.points){if(!Array.isArray(s.bonuses)||s.bonuses.length>Object.keys(BONUS_CATALOG).length||new Set(s.bonuses).size!==s.bonuses.length||s.bonuses.some(id=>!Object.hasOwn(BONUS_CATALOG,id)))throw Error('Invalid named bonus.');for(const c of s.cities)if(typeof c.coastal!=='boolean')throw Error('Invalid coastal flag.');}
+ validateCustomPresets(x,validate);
  x.nextId=Math.max(...ids)+1;return x;
 }
 function load(x){state=validate(x);selected=state.players[0].id;hidden.clear();turn=clamp(turn,0,state.game.turns);refresh();}
 $('timeline').addEventListener('input',e=>goto(e.target.value));$('turn-number').addEventListener('change',e=>goto(e.target.value));$('chart').addEventListener('click',e=>{const svg=$('chart'),pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform(svg.getScreenCTM().inverse());goto((p.x-55)/823*state.game.turns);});
 $('metric').addEventListener('change',e=>{metric=e.target.value;renderChart();});['army','peace'].forEach(id=>$(id).addEventListener('change',renderChart));
 $('add').addEventListener('click',()=>addPlayer($('add-preset').value));$('name').addEventListener('change',e=>{player().name=e.target.value.trim().slice(0,100)||'Player';refresh();});$('ai').addEventListener('change',e=>{player().ai=e.target.checked;refresh();});$('difficulty-player').addEventListener('change',e=>{player().difficulty=Number(e.target.value);refresh();});
-$('apply-preset').addEventListener('click',()=>{if(!confirm('Replace this player’s timeline and modifiers with the selected preset?'))return;const p=player(),q=makePlayer($('preset').value,p.id,state.game,state.rules);q.name=p.name;q.color=p.color;q.ai=p.ai;q.difficulty=p.difficulty;state.players[state.players.indexOf(p)]=q;refresh();});
-$('save-point').addEventListener('click',()=>{checkpoint();refresh();});$('add-city').addEventListener('click',()=>{const s=checkpoint();if(s.cities.length>=100)return;const id=Math.max(0,...player().points.flatMap(q=>q.cities.map(c=>c.id)))+1;s.cities.push({id,name:`City ${id}`,pop:1,flat:0,rate:0,coastal:false,puppet:false,ignore:false});refresh();});
+$('apply-preset').addEventListener('click',()=>{if(!confirm('Replace this player’s timeline and modifiers with the selected preset?'))return;const p=player(),key=$('preset').value,q=makePlayerFromChoice(state,key,p.id);q.name=p.name;q.color=p.color;if(Object.hasOwn(PRESETS,key)){q.ai=p.ai;q.difficulty=p.difficulty;}state.players[state.players.indexOf(p)]=q;refresh();});
+$('save-point').addEventListener('click',()=>{checkpoint();refresh();});$('add-city').addEventListener('click',()=>{const s=checkpoint();if(s.cities.length>=100)return;const id=Math.max(0,...player().points.flatMap(q=>q.cities.map(c=>c.id)))+1;s.cities.push({id,name:`City ${id}`,pop:1,flat:0,rate:0,coastal:s.cities.filter(c=>c.coastal).length<Math.ceil((s.cities.length+1)/2),puppet:false,ignore:false});refresh();});
 $('game-difficulty').addEventListener('change',e=>{state.game.difficulty=Number(e.target.value);refresh();});$('start-era').addEventListener('change',e=>{state.game.startEra=Number(e.target.value);refresh();});$('game-era').addEventListener('change',e=>{const g=state.game;g.eraPoints=g.eraPoints.filter(q=>q.turn!==turn);g.eraPoints.push({turn,era:Number(e.target.value)});g.eraPoints.sort((a,b)=>a.turn-b.turn);refresh();});
 $('reset-rules').addEventListener('click',()=>{const s=currentScenario(state);if(s.id!==1){s.rules={...DEFAULT_RULES};refresh();}});
 $('total-techs').addEventListener('change',e=>{state.rules.totalTechs=integer(e.target.value,1,500);for(const p of state.players)for(const q of p.points)q.tech=Math.min(q.tech,state.rules.totalTechs);refresh();});
-$('reset').addEventListener('click',()=>{if(confirm('Reset all players and rules to defaults?')){state=freshProject();selected=1;turn=155;hidden.clear();refresh();}});
+$('reset').addEventListener('click',()=>{if(confirm('Reset all players and rules to defaults? Saved player presets will be retained.')){const custom=state.customPresets;state=freshProject();state.customPresets=custom||[];selected=1;turn=155;hidden.clear();refresh();}});
 $('export').addEventListener('click',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));a.download='vp-supply-project.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);});$('import').addEventListener('change',async e=>{try{if(e.target.files[0])load(JSON.parse(await e.target.files[0].text()));}catch(err){alert(err.message);}e.target.value='';});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.select){selected=Number(d.select);render();}else if(d.visibility){const id=Number(d.visibility);hidden.has(id)?hidden.delete(id):hidden.add(id);render();}else if(d.duplicate){const p=state.players.find(p=>p.id===Number(d.duplicate));addPlayer(p.preset,p);}else if(d.remove){if(state.players.length<=1)return;state.players=state.players.filter(p=>p.id!==Number(d.remove));if(!state.players.some(p=>p.id===selected))selected=state.players[0].id;refresh();}else if(d.turn!==undefined)goto(d.turn);else if(d.deletePoint!==undefined){const t=Number(d.deletePoint);player().points=player().points.filter(q=>q.turn!==t);refresh();}else if(d.deleteCity!==undefined){checkpoint().cities.splice(Number(d.deleteCity),1);refresh();}
@@ -456,5 +566,5 @@ document.addEventListener('change',e=>{const el=e.target,d=el.dataset;
  else if(d.city!==undefined){const c=checkpoint().cities[Number(d.city)];c[d.field]=el.type==='checkbox'?el.checked:el.type==='number'?integer(el.value,Number(el.min),Number(el.max)):el.value.slice(0,100);refresh();}
 });
 try{const v=localStorage.getItem('vp-supply-v1');if(v){state=validate(JSON.parse(v));selected=state.players[0].id;}}catch{}
-initComparison();$('show-custom-city').addEventListener('change',e=>$('city-table').classList.toggle('show-custom',e.target.checked));render();
+initComparison();initPresetControls();$('show-custom-city').addEventListener('change',e=>$('city-table').classList.toggle('show-custom',e.target.checked));render();
 </script></body></html>

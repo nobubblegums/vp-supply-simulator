@@ -12,7 +12,7 @@ a=supply(r,g,{...p,ai:true},s,0);assert.equal(a.hBase,15);assert.equal(a.hCity,1
 a=supply(r,{...g,difficulty:7},{...p,ai:true},s,0);assert.equal(a.hBase,18);
 a=supply(r,{...g,startEra:4},{...p,handicapEraFlat:2,handicapEraPct:5},{...s,era:3},5);assert.equal(a.base,26);assert.equal(a.difficultyPct,125);
 a=supply(r,g,p,{...s,units:100,free:0},0);assert.equal(a.production,70);assert.equal(a.growth,70);
-const players=initialState().players;assert.equal(players.length,3);assert.equal(resolveBonuses(players[2].points[2]).policyFlat,5);assert.equal(snapshot(players[0],0).cities.length,1);assert.equal(snapshot(players[0],54).cities.length,1);assert.equal(snapshot(players[0],55).cities.length,3);assert.equal(snapshot(players[0],400).tech,82);
+const players=initialState().players;assert.equal(players.length,3);assert.equal(resolveBonuses(snapshot(players[2],105)).policyFlat,5);assert.equal(snapshot(players[0],0).cities.length,1);assert.equal(snapshot(players[0],54).cities.length,1);assert.equal(snapshot(players[0],55).cities.length,3);assert.equal(snapshot(players[0],400).tech,82);
 for(const q of players){for(let t=0;t<=400;t++){const x=snapshot(q,t),a=supply(r,g,q,x,gameEra(g,t));assert.ok(Number.isInteger(a.total)&&a.total>=0);assert.ok(a.flatDiv>=100);assert.equal(a.headroom,a.total-a.used);}}
 `,ctx);
 console.log('PASS: formula stage, rounding, puppet, era, AI, penalties, and 1,203 timeline cases.');

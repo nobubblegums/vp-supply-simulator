@@ -7,7 +7,7 @@ const PRESETS={
 };
 const PLAYER_FIELDS=[['traitBase','Trait base supply'],['traitCity','Trait flat per city'],['traitPop','Trait population rate (%)'],['traitPuppet','Trait puppet modifier (pp)'],['handicapBase','Extra handicap base'],['handicapCity','Extra handicap per city'],['handicapPop','Extra handicap population rate (pp)'],['handicapEraFlat','Handicap flat per global era'],['handicapPct','Handicap final modifier (pp)'],['handicapEraPct','Handicap modifier per global era (pp)']];
 const SNAP_FIELDS=[['tech','Technologies known',0,500],['era','Player era',0,7],['policyFlat','Other global flat supply (manual)',-100,200],['policyPop','Other global population rate (pp, manual)',-100,200],['globalFlat','Other global flat per city (manual)',-100,200],['globalPop','Other global population rate (pp, manual)',-100,200],['puppetChange','Other puppet modifier (pp)',-100,200],['gp','Accumulated GP supply',0,200],['units','Military units',0,1000],['free','Supply-free units',0,1000],['weariness','Highest war weariness (%)',0,100]];
-function makePlayer(preset,id,game,rules,legacy=false){
+function makePlayer(preset,id,game,rules,legacy=false,schedule='current'){
  const p={id,name:preset,preset,color:COLORS[(id-1)%COLORS.length],ai:false,difficulty:-1,points:[]};
  PLAYER_FIELDS.forEach(([k])=>p[k]=0);
  const data=PRESETS[preset]||PRESETS.Tradition;
@@ -18,12 +18,30 @@ function makePlayer(preset,id,game,rules,legacy=false){
   const remaining=pop-cap;
   for(let j=0;j<n;j++){
    const cp=j===0?cap:Math.floor(remaining/(n-1))+(j<=remaining%(n-1)?1:0);
-   const coast=j%3===0; const age=i-(p.points.findIndex(q=>q.cities.some(c=>c.id===j+1))<0?i:p.points.findIndex(q=>q.cities.some(c=>c.id===j+1)));
+   const coast=legacy||schedule==='v03'?j%3===0:j%2===0; const age=i-(p.points.findIndex(q=>q.cities.some(c=>c.id===j+1))<0?i:p.points.findIndex(q=>q.cities.some(c=>c.id===j+1)));
    // Approximate acquisition schedule for +1 Barracks, Armory, Academy, Lighthouse, Harbor, Seaport, Stable.
    const flat=(i>=1&&age>=0?1:0)+(i>=3&&age>=1?1:0)+(i>=5&&age>=1?1:0)+(coast&&i>=1?1:0)+(coast&&i>=3&&age>=1?1:0)+(coast&&i>=5&&age>=1?1:0)+(j%2===0&&i>=3&&age>=1?1:0)+(j===0&&i>=3?3:0);
    cities.push({id:j+1,name:j===0?'Capital':`City ${j+1}`,pop:Math.max(1,cp),flat:legacy?flat:0,rate:0,...(legacy?{}:{coastal:coast}),puppet:preset==='Authority'&&i>=3&&j>=n-2,ignore:false});
   }
-  p.points.push({turn:Math.round(START_TURNS[i]/400*game.turns),era:Math.max(game.startEra,Math.min(i,7)),tech:Math.max(0,Math.round(data.tech[i]/82*rules.totalTechs)),policyFlat:legacy&&preset==='Authority'&&i>=2?5:0,policyPop:0,globalFlat:0,globalPop:0,puppetChange:0,gp:Math.max(0,i-2)*(preset==='Authority'?2:1),units:data.units[i],free:0,weariness:preset==='Authority'?[0,5,20,35,0,45,10,25,0][i]:0,cities,...(legacy?{}:{bonuses:presetBonuses(preset,i)})});
+  p.points.push({turn:Math.round(START_TURNS[i]/400*game.turns),era:Math.max(game.startEra,Math.min(i,7)),tech:Math.max(0,Math.round(data.tech[i]/82*rules.totalTechs)),policyFlat:legacy&&preset==='Authority'&&i>=2?5:0,policyPop:0,globalFlat:0,globalPop:0,puppetChange:0,gp:Math.max(0,i-2)*(preset==='Authority'?2:1),units:data.units[i],free:0,weariness:preset==='Authority'?[0,5,20,35,0,45,10,25,0][i]:0,cities,...(legacy?{}:{bonuses:schedule==='v03'?v03PresetBonuses(preset,i):presetBonuses(preset,Math.max(game.startEra,Math.min(i,7)))})});
+ }
+ // Research and policy choices are not simulated: represent Ancient Barracks
+ // and Classical Dominance with extra, synthetic mid-era checkpoints.
+ if(!legacy&&schedule!=='v03'){
+  const midpoints=[[0,1,game.startEra===0],[1,2,preset==='Authority'&&game.startEra<=1]];
+  for(const [a,b,enabled] of midpoints){
+   if(!enabled)continue;
+   const t=Math.round((START_TURNS[a]+START_TURNS[b])/2/400*game.turns);
+   if(p.points.some(s=>s.turn===t))continue;
+   const s=snapshot(p,t);s.bonuses=presetBonuses(preset,s.era,a===0,a===1);
+   p.points.push(s);p.points.sort((x,y)=>x.turn-y.turn);
+  }
+  // With a Classical advanced start, Dominance should persist across any
+  // subsequent Classical checkpoints once its synthetic adoption occurs.
+  if(preset==='Authority'&&game.startEra===1){
+   const t=Math.round((START_TURNS[1]+START_TURNS[2])/2/400*game.turns);
+   for(const s of p.points)if(s.turn>=t&&s.era===1&&!s.bonuses.includes('dominance'))s.bonuses.push('dominance');
+  }
  }
  return p;
 }
@@ -38,4 +56,4 @@ function snapshot(p,t){
  s.free=Math.min(s.free,s.units);return s;
 }
 function gameEra(g,t){return g.eraPoints.reduce((e,x)=>x.turn<=t?x.era:e,g.startEra);}
-function initialState(){const x=defaults();return {...x,players:Object.keys(PRESETS).map((k,i)=>makePlayer(k,i+1,x.game,x.rules)),nextId:4};}
+function initialState(){const x=defaults();return {...x,players:Object.keys(PRESETS).map((k,i)=>makePlayer(k,i+1,x.game,x.rules)),nextId:4,customPresets:[]};}

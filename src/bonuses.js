@@ -56,12 +56,21 @@ function resolveBonuses(s){
  }
  return {cities,policyFlat,policyPop,details};
 }
-function presetBonuses(preset,i){
+function v03PresetBonuses(preset,i){
  const ids=[];
  if(i>=1)ids.push('barracks','lighthouse');
  if(i>=3)ids.push('armory','stable','harbor','heroicEpic');
  if(i>=5)ids.push('academy','seaport');
  if(preset==='Authority'&&i>=2)ids.push('dominance');
+ return ids;
+}
+// Verified unlock techs, approximated by era rather than simulated research order.
+// Barracks (Military Strategy) is added at the midpoint of Ancient by makePlayer.
+const COMMON_UNLOCK_ERAS={barracks:0,lighthouse:1,armory:2,stable:2,harbor:2,seaport:4,academy:4};
+function presetBonuses(preset,era,ancientBarracks=false,classicalDominance=false){
+ const ids=Object.keys(COMMON_UNLOCK_ERAS).filter(id=>id==='barracks'?(era>0||ancientBarracks):era>=COMMON_UNLOCK_ERAS[id]);
+ if(preset==='Authority'&&(era>=2||era===1&&classicalDominance))ids.push('dominance');
+ if(preset==='Authority'&&era>=6)ids.push('unitedFront');
  return ids;
 }
 function toggleBonusFrom(points,turn,id,checked,onlyCheckpoint=false){
@@ -77,7 +86,12 @@ function migrateBonusPlayers(x){
  // Edited/imported legacy projects retain every manual amount; no guessing or double counting.
  const canonical=o=>Array.isArray(o)?o.map(canonical):o&&typeof o==='object'?Object.fromEntries(Object.keys(o).sort().map(k=>[k,canonical(o[k])])):o;
  for(const p of x.players){
-  if(p.points.every(s=>Array.isArray(s.bonuses)))continue;
+  if(p.points.every(s=>Array.isArray(s.bonuses))){
+   // Update only stock v0.3 timelines. Edited named schedules remain untouched.
+   const old=makePlayer(p.preset,p.id,x.game,x.rules,false,'v03');
+   if(!p.savedPresetId&&JSON.stringify(canonical(p.points))===JSON.stringify(canonical(old.points)))p.points=makePlayer(p.preset,p.id,x.game,x.rules).points;
+   continue;
+  }
   const legacy=makePlayer(p.preset,p.id,x.game,x.rules,true);
   const isOriginal=JSON.stringify(canonical(p.points))===JSON.stringify(canonical(legacy.points));
   if(isOriginal){p.points=makePlayer(p.preset,p.id,x.game,x.rules).points;continue;}

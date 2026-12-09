@@ -19,7 +19,14 @@ with sync_playwright() as pw:
     assert page.locator('#checkpoint-status').inner_text()=='Saved checkpoint'
     assert page.locator('[data-snapshot="policyFlat"]').input_value()=='25'
     page.locator('#add-city').click();assert page.locator('#cities tr').count()==5
+    page.get_by_text('Save and manage custom player presets',exact=True).click()
+    page.locator('[data-bonus="teocalli"]').check()
+    page.locator('#custom-preset-name').fill('Faithful Tradition')
+    page.locator('#save-player-preset').click()
+    assert 'Saved Faithful Tradition' in page.locator('#preset-feedback').inner_text()
+    page.locator('#add-preset').select_option('saved:1')
     page.locator('#add').click();assert page.locator('#player-count').inner_text()=='4 / 10'
+    assert page.locator('[data-bonus="teocalli"]').is_checked()
     for _ in range(6):page.locator('[data-duplicate]').first.click()
     assert page.locator('#player-count').inner_text()=='10 / 10' and page.locator('#add').is_disabled()
     page.locator('[data-remove]').last.click();assert page.locator('#player-count').inner_text()=='9 / 10'
