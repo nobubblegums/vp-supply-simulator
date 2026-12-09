@@ -1,0 +1,37 @@
+/* Pure major-civilization supply calculation. Math.trunc matches signed C++ integer division. */
+const div=(a,b)=>Math.trunc(a/b), clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+function supply(r,g,p,s,globalEra){
+ const d=p.difficulty===-1?g.difficulty:p.difficulty;
+ const ai=p.ai; const normal=!(ai&&p.difficulty===-1);
+ const hBase=(normal?BASES[d]:0)+(ai?AI_BASES[g.difficulty]:0)+p.handicapBase;
+ const hCity=(normal?r.basePerCity:0)+(ai?r.aiPerCity:0)+p.handicapCity;
+ const hPop=(normal?r.basePopRate:0)+(ai?r.aiPopRate:0)+p.handicapPop;
+ const tech=clamp(div(s.tech*100,r.totalTechs),0,100);
+ const flatDiv=Math.max(1,100+div(tech*r.flatTechMultiplier,100));
+ const popDiv=Math.max(1,100+div(tech*r.popTechMultiplier,100));
+ const baseRaw=hBase+g.startEra+p.traitBase+p.handicapEraFlat*globalEra;
+ const baseGross=Math.max(0,baseRaw),base=Math.max(0,baseRaw-div(s.era*r.baseEraReduction,100));
+ let flat100=s.policyFlat*100,pop100=0;
+ let flatParts={CityCount:0,Traits:0,Buildings:0,Policies:s.policyFlat,Puppets:0};
+ let popParts={Base:0,Traits:0,Buildings:0,Policies:0,Puppets:0};
+ for(const c of s.cities){
+  const weight=c.puppet?r.puppetPercent+p.traitPuppet+s.puppetChange:100;
+  const f=(hCity+p.traitCity+s.globalFlat+c.flat)*weight;
+  const pop=div(c.pop*weight*(hPop+p.traitPop+s.policyPop+s.globalPop+c.rate),100);
+  flat100+=f;pop100+=pop;
+  if(c.puppet){flatParts.Puppets+=f/100;popParts.Puppets+=pop/100;}
+  else{flatParts.CityCount+=hCity;flatParts.Traits+=p.traitCity;flatParts.Buildings+=s.globalFlat+c.flat;
+   popParts.Base+=c.pop*hPop/100;popParts.Traits+=c.pop*p.traitPop/100;popParts.Policies+=c.pop*s.policyPop/100;popParts.Buildings+=c.pop*(s.globalPop+c.rate)/100;}
+ }
+ const flatGross=Math.max(0,div(flat100,100)),flat=Math.max(0,div(div(flat100,100)*100,flatDiv));
+ const popGross=Math.max(0,div(pop100,100)),population=Math.max(0,div(div(pop100*100,popDiv),100));
+ const subtotal=base+flat+population+s.gp;
+ const effective=s.cities.length?Math.max(1,s.cities.length-s.cities.filter(c=>c.puppet).length-s.cities.filter(c=>c.ignore).length):0;
+ const cityDiv=100+Math.max(0,effective*r.cityPenalty),afterCity=div(subtotal*100,cityDiv);
+ const difficultyPct=100+p.handicapPct+p.handicapEraPct*globalEra;
+ const beforeWar=Math.max(0,div(afterCity*difficultyPct,100));
+ const weariness=div(clamp(s.weariness,0,100)*clamp(r.wearinessCap,0,100),100);
+ const total=Math.max(0,div(beforeWar*(100-weariness),100));
+ const used=s.units-s.free,excess=Math.max(0,used-total);
+ return {tech,flatDiv,popDiv,baseGross,base,flatGross,flat,popGross,population,flatParts,popParts,subtotal,effective,cityDiv,afterCity,difficultyPct,beforeWar,weariness,total,used,excess,headroom:total-used,production:Math.min(r.productionCap,excess*r.productionPerUnit),growth:Math.min(r.growthCap,excess*r.growthPerUnit),unitCost:div(s.weariness*r.wearinessCost,100),pop:s.cities.reduce((a,c)=>a+c.pop,0),hBase,hCity,hPop};
+}

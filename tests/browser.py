@@ -1,0 +1,33 @@
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+root=Path(__file__).resolve().parents[1]
+with sync_playwright() as pw:
+    browser=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+    page=browser.new_page(viewport={'width':1360,'height':1000})
+    errors=[]
+    page.on('pageerror',lambda e: errors.append(str(e)))
+    # Offline DOM testing: inject an in-memory storage mock because no origin is used.
+    html=(root/'index.html').read_text()
+    storage='<script>Object.defineProperty(window,"localStorage",{value:{getItem:k=>window._saved||null,setItem:(k,v)=>window._saved=v}});</script>'
+    page.set_content(html.replace('<body>','<body>'+storage,1))
+    assert page.locator('#player-count').inner_text()=='3 / 10'
+    assert page.locator('#chart path').count()==3
+    page.screenshot(path='/mnt/data/vp-supply-preview.png')
+    page.locator('#turn-number').fill('200');page.locator('#turn-number').press('Enter')
+    assert page.locator('#turn-label').inner_text().startswith('Turn 200')
+    page.locator('[data-snapshot="policyFlat"]').fill('25');page.locator('[data-snapshot="policyFlat"]').press('Tab')
+    assert page.locator('#checkpoint-status').inner_text()=='Saved checkpoint'
+    assert page.locator('[data-snapshot="policyFlat"]').input_value()=='25'
+    page.locator('#add-city').click();assert page.locator('#cities tr').count()==5
+    page.locator('#add').click();assert page.locator('#player-count').inner_text()=='4 / 10'
+    for _ in range(6):page.locator('[data-duplicate]').first.click()
+    assert page.locator('#player-count').inner_text()=='10 / 10' and page.locator('#add').is_disabled()
+    page.locator('[data-remove]').last.click();assert page.locator('#player-count').inner_text()=='9 / 10'
+    page.locator('#army').check();assert page.locator('#chart path').count()==18
+    page.locator('#peace').check();assert page.locator('#chart path').count()==27
+    page.locator('#metric').select_option('headroom');assert page.locator('#chart path').count()==9
+    assert page.evaluate('JSON.parse(window._saved).players.length')==9
+    page.set_viewport_size({'width':390,'height':844});assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    assert not errors,errors
+    browser.close()
+print('PASS: browser, checkpoint editing, city creation, player limits, overlays, scenario serialization (mocked storage), mobile width.')
