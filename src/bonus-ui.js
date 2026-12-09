@@ -10,8 +10,8 @@ function renderBonuses(s,r,g,p,resolved=resolveBonuses(s,r,g,p)){
   const body=items.map(base=>{
    const b=scenarioBonus(BONUS_CATALOG[base.id],r,g,p,s);
    const d=raw.get(b.id),amount=(b.navalRate!==undefined?'+'+b.navalRate+'% population naval':b.naval!==undefined?'+'+b.naval+' naval':'')+(b.flat?'+'+b.flat+' flat':'')+(b.rate?'+'+b.rate+'% population':'');
-   const suffix=scope==='policy'?'player-wide':scope==='capital'?'once, in capital':scope==='coastal'?'per coastal city':'per city';
-   const effect=replaced.has(b.id)?'Replaced by unique building':d?(scope==='policy'?'Active':d.count+' eligible '+(d.count===1?'city':'cities')):'';
+   const suffix=b.scope==='policy'?'player-wide':b.scope==='capital'?'once, in capital':b.scope==='coastal'?'per coastal city':'per city';
+   const effect=replaced.has(b.id)?'Replaced by unique building':d?(b.scope==='policy'?'Active':d.count+' eligible '+(d.count===1?'city':'cities')):'';
    return '<label class="bonus-option"><input type="checkbox" data-bonus="'+b.id+'" '+(active.has(b.id)?'checked':'')+'><span><b>'+esc(b.name)+'</b><small>'+esc(amount+' · '+suffix+(b.replaces?' · replaces '+BONUS_CATALOG[b.replaces].name:''))+'</small>'+(effect?'<small class="bonus-effect">'+esc(effect)+'</small>':'')+'</span></label>';
   }).join('');
   const protection=items.some(b=>b.id==='guardhouse')?'<label class="small muted" title="Royal Guardhouse only; independent of the policy boost proposal; exempts its bonus from technology and city-count penalties"><input id="protect-guardhouse-tech" type="checkbox" data-pop-protection="protectGuardhouseTech" '+(r.protectGuardhouseTech?'checked':'')+'> Protect Royal Guardhouse from penalties (scenario)</label>':'';
@@ -22,5 +22,5 @@ function renderBonuses(s,r,g,p,resolved=resolveBonuses(s,r,g,p)){
   const amount=r.navalSplit&&b.scope==='coastal'?(b.id==='harbor'?'+'+Number((d.navalPop||0).toFixed(2))+' from coastal population':'+'+(d.naval||0)+' naval'):b.scope==='policy'?(d.flat?'+'+d.flat+' flat':'+'+d.rate+'% rate'):(d.flat?'+'+d.flat+' flat':'+'+Number((d.pop||0).toFixed(2))+' from population');
   return row(b.name,amount);
  }).join(''):'<p class="small muted">No named bonuses at this checkpoint.</p>';
- $('named-source-detail').innerHTML=r.navalSplit?'<h4>Named land bonuses</h4>'+namedRows(resolved.details.filter(d=>BONUS_CATALOG[d.id]?.scope!=='coastal'))+'<h4>Named naval bonuses (before aggregate rounding)</h4>'+namedRows(resolved.details.filter(d=>BONUS_CATALOG[d.id]?.scope==='coastal')):namedRows(resolved.details);
+ $('named-source-detail').innerHTML=r.navalSplit?'<div class="detail-grid"><section class="detail-section"><h4>Named land bonuses</h4>'+namedRows(resolved.details.filter(d=>BONUS_CATALOG[d.id]?.scope!=='coastal'))+'</section><section class="detail-section"><h4>Named naval bonuses (before aggregate rounding)</h4>'+namedRows(resolved.details.filter(d=>BONUS_CATALOG[d.id]?.scope==='coastal'))+'</section></div>':'<section class="detail-section">'+namedRows(resolved.details)+'</section>';
 }

@@ -8,7 +8,7 @@ const RULE_FIELDS = [
  ['cityPenalty','Empire-wide city divisor penalty (%)',0,100],['baseOffset','Adjustment to handicap base supply',-50,50],['techStartEra','Tech reduction starts at era',0,7],['cityPenaltyMode','City penalty target',0,1],['popCityPenaltyBps','Population penalty per city (basis points; 50 = 0.5 pp)',0,2000],['countAllCities','Population penalty city count',0,1],['popCityExemptCount','Cities exempt from population penalty count',0,100],['puppetPercent','Puppet supply (%)',0,200],
  ['wearinessCap','Max weariness supply reduction (%)',0,100],
  ['basePerCity','Handicap flat supply per city',0,50],['basePopRate','Handicap population supply (%)',0,200],
- ['aiPerCity','AI bonus flat supply per city',0,50],['aiPopRate','AI bonus population supply (%)',0,200]
+ ['harborLandRate','Harbor land population supply (%) · 0 = upstream flat',0,200],['aiPerCity','AI bonus flat supply per city',0,50],['aiPopRate','AI bonus population supply (%)',0,200]
 ];
 // Experimental policy overlay, independent of the pinned core supply rules.
 const POLICY_FIELDS=[
@@ -34,7 +34,7 @@ const NAVAL_FIELDS=[
  ['navalBase','Starting naval supply',0,100],
  ['navalCity','Naval supply per coastal city',0,50],
  ['navalBuilding','Lighthouse / Seaport flat naval supply (each)',0,50],['navalHarborRate','Harbor naval supply from population (%)',0,200],
- ['gpLandPercent','Great Person supply allocated to land (%)',0,100]
+ ['gpLandPercent','Great Person supply allocated to naval (%)',0,100]
 ];
 const DEFAULT_NAVAL_RULES={navalSplit:0,navalBase:2,navalCity:1,navalBuilding:1,navalHarborRate:10,gpLandPercent:60};
 function navalRules(r){return Object.fromEntries(Object.keys(DEFAULT_NAVAL_RULES).map(k=>[k,r?.[k]??DEFAULT_NAVAL_RULES[k]]));}
@@ -50,7 +50,7 @@ function protectionRules(r,defaultValue=0){
  for(const k of Object.keys(DEFAULT_PROTECTION_RULES)){q[k]=r?.[k]??(['protectPolicyTech','protectTraitTech'].includes(k)?defaultValue:0);if(![0,1].includes(q[k]))throw Error('Invalid technology protection: '+k);}
  return q;
 }
-const DEFAULT_RULES = {totalTechs:82,baseEraReduction:100,flatTechMultiplier:100,popTechMultiplier:100,cityPenalty:5,puppetPercent:30,wearinessCap:34,basePerCity:1,basePopRate:20,aiPerCity:1,aiPopRate:20,baseOffset:0,techStartEra:0,cityPenaltyMode:0,popCityPenaltyBps:0,countAllCities:0,popCityExemptCount:0,...DEFAULT_POLICY_RULES,...DEFAULT_NAVAL_RULES,...DEFAULT_PROTECTION_RULES};
+const DEFAULT_RULES = {harborLandRate:0,totalTechs:82,baseEraReduction:100,flatTechMultiplier:100,popTechMultiplier:100,cityPenalty:5,puppetPercent:30,wearinessCap:34,basePerCity:1,basePopRate:20,aiPerCity:1,aiPopRate:20,baseOffset:0,techStartEra:0,cityPenaltyMode:0,popCityPenaltyBps:0,countAllCities:0,popCityExemptCount:0,...DEFAULT_POLICY_RULES,...DEFAULT_NAVAL_RULES,...DEFAULT_PROTECTION_RULES};
 // Drop obsolete non-supply settings during import (also for scenario rules).
 function stripLegacyRuleFields(r){
  for(const k of ['wearinessCost','productionPerUnit','growthPerUnit','productionCap','growthCap'])delete r[k];

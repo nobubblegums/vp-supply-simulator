@@ -2,48 +2,52 @@
    Scope: city = all cities, coastal = coastal cities, capital = once in the capital,
    policy = player-wide flat or population bonus. Replacements supersede their base building. */
 const BONUS_GROUPS=[
- ['Common buildings','city',[
-  {id:'barracks',name:'Barracks',flat:1,db:'BUILDINGCLASS_BARRACKS'},
-  {id:'armory',name:'Armory',flat:1,db:'BUILDINGCLASS_ARMORY'},
-  {id:'academy',name:'Military Academy',flat:1,db:'BUILDINGCLASS_MILITARY_ACADEMY'},
-  {id:'stable',name:'Stable',flat:1,db:'BUILDINGCLASS_STABLE'}]],
- ['Coastal buildings','coastal',[
-  {id:'lighthouse',name:'Lighthouse',flat:1,db:'BUILDINGCLASS_LIGHTHOUSE'},
-  {id:'harbor',name:'Harbor',flat:1,db:'BUILDINGCLASS_HARBOR'},
-  {id:'seaport',name:'Seaport',flat:1,db:'BUILDINGCLASS_SEAPORT'}]],
- ['Faith buildings / beliefs','city',[
-  {id:'teocalli',name:'Teocalli (Teocallis belief)',flat:1,db:'BUILDING_TEOCALLI'}]],
- ['Wonders (one per player)','capital',[
-  {id:'heroicEpic',name:'Heroic Epic',flat:3,db:'BUILDINGCLASS_HEROIC_EPIC'},
-  {id:'terracotta',name:'Terracotta Army',flat:5,db:'BUILDING_TERRACOTTA_ARMY'},
-  {id:'greatWall',name:'Great Wall',flat:3,db:'BUILDING_GREAT_WALL'},
-  {id:'himeji',name:'Himeji Castle',flat:5,db:'BUILDING_HIMEJI_CASTLE'},
-  {id:'redFort',name:'Red Fort',flat:5,db:'BUILDING_RED_FORT'},
-  {id:'brandenburg',name:'Brandenburg Gate',flat:10,db:'BUILDING_BRANDENBURG_GATE'},
-  {id:'pentagon',name:'Pentagon',flat:10,db:'BUILDING_PENTAGON'},
-  {id:'motherland',name:'Motherland Calls',rate:50,db:'BUILDING_MOTHERLAND_CALLS'}]],
- ['Policies','policy',[
-  {id:'dominance',name:'Dominance (Authority)',flat:5,db:'POLICY_MILITARY_CASTE'},
-  {id:'unitedFront',name:'United Front (Autocracy)',flat:10,db:'POLICY_UNITED_FRONT'}]],
- ['Unique buildings (optional)','city',[
-  {id:'ikanda',name:'Ikanda (Zulu)',flat:2,replaces:'barracks',db:'BUILDING_IKANDA'},
-  {id:'barbican',name:'Barbican (Poland)',flat:2,replaces:'armory',db:'BUILDING_BARBICAN'},
-  {id:'mughal',name:'Mughal Fort (India)',flat:1,db:'BUILDING_MUGHAL_FORT'},
-  {id:'lamassu',name:'Lamassu Gate (Assyria)',flat:1,db:'BUILDING_LAMASSU_GATE'},
-  {id:'krepost',name:'Krepost (Russia)',flat:1,db:'BUILDING_KREPOST'}]],
- ['Unique one-per-player buildings','capital',[
-  {id:'arsenale',name:'Arsenale di Venezia (Venice)',flat:10,db:'BUILDING_ARSENALE_DI_VENEZIA'},
-  {id:'piazza',name:'Piazza San Marco (Venice)',flat:5,db:'BUILDING_PIAZZA_SAN_MARCO'},
-  ]],
- ['Tradition policy building','capital',[
-  {id:'guardhouse',name:'Royal Guardhouse (Justice)',rate:25,db:'BUILDING_ROYAL_GUARDHOUSE'}]]
+ ["Common buildings","city",[
+  {"id":"barracks","name":"Barracks","flat":1,"db":"BUILDINGCLASS_BARRACKS"},
+  {"id":"armory","name":"Armory","flat":1,"db":"BUILDINGCLASS_ARMORY"},
+  {"id":"academy","name":"Military Academy","flat":1,"db":"BUILDINGCLASS_MILITARY_ACADEMY"},
+  {"id":"stable","name":"Stable","flat":1,"db":"BUILDINGCLASS_STABLE"}
+ ]],
+ ["Coastal buildings","coastal",[
+  {"id":"lighthouse","name":"Lighthouse","flat":1,"db":"BUILDINGCLASS_LIGHTHOUSE"},
+  {"id":"harbor","name":"Harbor","flat":1,"db":"BUILDINGCLASS_HARBOR"},
+  {"id":"seaport","name":"Seaport","flat":1,"db":"BUILDINGCLASS_SEAPORT"}
+ ]],
+ ["Policies","policy",[
+  {"id":"dominance","name":"Dominance (Authority)","flat":5,"db":"POLICY_MILITARY_CASTE"},
+  {"id":"unitedFront","name":"United Front (Autocracy)","flat":10,"db":"POLICY_UNITED_FRONT"},
+  {"id":"guardhouse","name":"Royal Guardhouse (Justice)","rate":25,"db":"BUILDING_ROYAL_GUARDHOUSE","scope":"capital"}
+ ]],
+ ["Wonders (one per player)","capital",[
+  {"id":"heroicEpic","name":"Heroic Epic","flat":3,"db":"BUILDINGCLASS_HEROIC_EPIC"},
+  {"id":"terracotta","name":"Terracotta Army","flat":5,"db":"BUILDING_TERRACOTTA_ARMY"},
+  {"id":"greatWall","name":"Great Wall","flat":3,"db":"BUILDING_GREAT_WALL"},
+  {"id":"himeji","name":"Himeji Castle","flat":5,"db":"BUILDING_HIMEJI_CASTLE"},
+  {"id":"redFort","name":"Red Fort","flat":5,"db":"BUILDING_RED_FORT"},
+  {"id":"brandenburg","name":"Brandenburg Gate","flat":10,"db":"BUILDING_BRANDENBURG_GATE"},
+  {"id":"pentagon","name":"Pentagon","flat":10,"db":"BUILDING_PENTAGON"},
+  {"id":"motherland","name":"Motherland Calls","rate":50,"db":"BUILDING_MOTHERLAND_CALLS"}
+ ]],
+ ["Faith buildings / beliefs","city",[
+  {"id":"teocalli","name":"Teocalli (Teocallis belief)","flat":1,"db":"BUILDING_TEOCALLI"}
+ ]],
+ ["Unique buildings (optional)","city",[
+  {"id":"ikanda","name":"Ikanda (Zulu)","flat":2,"replaces":"barracks","db":"BUILDING_IKANDA"},
+  {"id":"barbican","name":"Barbican (Poland)","flat":2,"replaces":"armory","db":"BUILDING_BARBICAN"},
+  {"id":"mughal","name":"Mughal Fort (India)","flat":1,"db":"BUILDING_MUGHAL_FORT"},
+  {"id":"lamassu","name":"Lamassu Gate (Assyria)","flat":1,"db":"BUILDING_LAMASSU_GATE"},
+  {"id":"krepost","name":"Krepost (Russia)","flat":1,"db":"BUILDING_KREPOST"},
+  {"id":"arsenale","name":"Arsenale di Venezia (Venice)","flat":10,"db":"BUILDING_ARSENALE_DI_VENEZIA","scope":"capital"},
+  {"id":"piazza","name":"Piazza San Marco (Venice)","flat":5,"db":"BUILDING_PIAZZA_SAN_MARCO","scope":"capital"}
+ ]]
 ];
-const BONUS_CATALOG=Object.fromEntries(BONUS_GROUPS.flatMap(([group,scope,items])=>items.map(item=>[item.id,{...item,group,scope}])));
+const BONUS_CATALOG=Object.fromEntries(BONUS_GROUPS.flatMap(([group,scope,items])=>items.map(item=>[item.id,{group,scope,...item}])));
 function capitalIndex(s){const i=s.cities.findIndex(c=>!c.puppet);return i<0?(s.cities.length?0:-1):i;}
 const BARRACKS_LINE=new Set(['barracks','armory','academy']);
 function finisherActive(r,g,p,s){return !!(r?.policyBoosts&&g&&p&&s.turn>=finisherTurn(r,g,p.preset));}
 function scenarioBonus(b,r,g,p,s){
  if(r?.navalSplit&&b.scope==='coastal')return b.id==='harbor'?{...b,flat:0,navalRate:r.navalHarborRate??10}:{...b,flat:0,naval:r.navalBuilding};
+ if(b.id==='harbor'&&r?.harborLandRate>0)return {...b,flat:0,rate:r.harborLandRate};
  if(!r?.policyBoosts)return b;
  if(b.id==='guardhouse')return {...b,rate:r.guardhouseRate};
  if(p?.preset==='Authority'&&finisherActive(r,g,p,s)&&BARRACKS_LINE.has(b.replaces||b.id))return {...b,flat:(b.flat||0)+r.authorityFinisherFlat};

@@ -11,6 +11,9 @@ with sync_playwright() as pw:
     storage='<script>Object.defineProperty(window,"localStorage",{value:{getItem:k=>window._saved||null,setItem:(k,v)=>window._saved=v}});</script>'
     page.set_content(html.replace('<body>','<body>'+storage,1))
     assert page.locator('#player-count').inner_text()=='3 / 10'
+    assert page.locator('#individual-cities-section').get_attribute('open') is None
+    assert page.locator('#development-timeline-section').get_attribute('open') is None
+    assert page.locator('#bonus-groups h3').all_text_contents()==['Common buildings','Coastal buildings','Policies','Wonders (one per player)','Faith buildings / beliefs','Unique buildings (optional)']
     assert page.locator('#chart path').count()==3
     assert page.locator('[data-scenario]').count()==4
     assert not page.locator('#protect-policy-tech').is_checked()
@@ -58,6 +61,11 @@ with sync_playwright() as pw:
     assert page.locator('.compare-pool').count()==3
     page.locator('#view-within').click()
     page.get_by_text('Naval supply coefficients',exact=True).click()
+    assert page.locator('[data-naval-rule="gpLandPercent"]').input_value()=='40'
+    page.locator('[data-naval-rule="gpLandPercent"]').fill('30')
+    page.locator('[data-naval-rule="gpLandPercent"]').press('Tab')
+    assert page.locator('[data-naval-rule="gpLandPercent"]').input_value()=='30'
+    assert page.evaluate('JSON.parse(window._saved).scenarios[0].rules.gpLandPercent')==70
     page.locator('[data-naval-rule="navalBase"]').fill('4')
     page.locator('[data-naval-rule="navalBase"]').press('Tab')
     assert page.locator('[data-naval-rule="navalBase"]').input_value()=='4'
@@ -83,6 +91,7 @@ with sync_playwright() as pw:
     page.get_by_text('Other global supply adjustments (manual)',exact=True).click();page.locator('[data-snapshot="policyFlat"]').fill('25');page.locator('[data-snapshot="policyFlat"]').press('Tab')
     assert page.locator('#checkpoint-status').inner_text()=='Saved checkpoint'
     assert page.locator('[data-snapshot="policyFlat"]').input_value()=='25'
+    page.locator('#individual-cities-section summary').click()
     page.locator('#add-city').click();assert page.locator('#cities tr').count()==7
     page.get_by_text('Save and manage custom player presets',exact=True).click()
     page.locator('[data-bonus="teocalli"]').check()
