@@ -18,7 +18,7 @@ function supply(r,g,p,s,globalEra){
  const effective=s.cities.length?Math.max(1,s.cities.length-s.cities.filter(c=>c.puppet).length-s.cities.filter(c=>c.ignore).length):0;
  const penalizedCities=Math.max(0,(r.countAllCities?s.cities.length:effective)-(r.popCityExemptCount||0));
  const populationPenaltyBps=r.cityPenaltyMode===1?penalizedCities*r.popCityPenaltyBps:0;
- let flat100=s.policyFlat*100,policyFlat100=s.policyFlat*100,pop100=0,popAfterCity100=0,traitFlat100=0,protectedPop100=0;
+ let flat100=s.policyFlat*100,policyFlat100=s.policyFlat*100,pop100=0,popAfterCity100=0,traitFlat100=0,cityFlat100=0,protectedPop100=0;
  const guardhouseIndex=capitalIndex(s),guardhouseRate=r.protectGuardhouseTech&&named.details.some(d=>d.id==='guardhouse'&&d.count>0)?Math.max(0,scenarioBonus(BONUS_CATALOG.guardhouse,r,g,p,s).rate||0):0;
  let flatParts={CityCount:0,Traits:0,Buildings:0,Policies:s.policyFlat,Puppets:0};
  let popParts={Base:0,Traits:0,Buildings:0,Policies:0,Puppets:0};
@@ -31,6 +31,7 @@ function supply(r,g,p,s,globalEra){
   const ordinaryWeight=weight-(c.puppet&&r.protectTraitPopTech?Math.max(0,p.traitPuppet):0);
   const policyCityFlat=named.cities[i].policyFlat*ordinaryFlatWeight;
   policyFlat100+=policyCityFlat;
+  if(r.protectCityFlat)cityFlat100+=Math.max(0,hCity*ordinaryFlatWeight);
   const rate=hPop+p.traitPop+s.policyPop+s.globalPop+c.rate;
   const pop=div(c.pop*weight*rate,100);
   // Protect positive selected population contributions before the city-rate penalty.
@@ -51,9 +52,10 @@ function supply(r,g,p,s,globalEra){
  const policyGross=Math.min(flatGross,Math.max(0,div(policyFlat100,100)));
  const protectedPolicy=r.protectPolicyTech?policyGross:0;
  const protectedTraitFlat=r.protectTraitTech?Math.min(flatGross-policyGross,Math.max(0,div(traitFlat100,100))):0;
- const protectedFlat=protectedPolicy+protectedTraitFlat;
+ const protectedCityFlat=r.protectCityFlat?Math.min(flatGross-policyGross-protectedTraitFlat,Math.max(0,div(cityFlat100,100))):0;
+ const protectedFlat=protectedPolicy+protectedTraitFlat+protectedCityFlat;
  const flat=protectedFlat+div((flatGross-protectedFlat)*100,flatDiv);
- const flatWithoutPolicy=protectedTraitFlat+div((flatGross-policyGross-protectedTraitFlat)*100,flatDiv);
+ const flatWithoutPolicy=protectedTraitFlat+protectedCityFlat+div((flatGross-policyGross-protectedTraitFlat-protectedCityFlat)*100,flatDiv);
  const policyNet=flat-flatWithoutPolicy;
  const popGross=Math.max(0,div(pop100,100)),popAfterCity=Math.max(0,div(popAfterCity100,100));
  const protectedPopulation100=Math.min(Math.max(0,popAfterCity100),protectedPop100);
@@ -70,7 +72,7 @@ function supply(r,g,p,s,globalEra){
  const subtotal=base+flat+population+gpLand;
  const cityDiv=r.cityPenaltyMode===1?100:100+Math.max(0,effective*r.cityPenalty);
  // Direct trait base is already tech-exempt; protect its remaining positive contribution from the empire city divisor, not era decay.
- const protectedBase=r.protectTraitTech?Math.min(base,Math.max(0,p.traitBase)):0;
+ const protectedBase=r.protectBaseSupply?base:r.protectTraitTech?Math.min(base,Math.max(0,p.traitBase)):0;
  const cityProtected=protectedBase+protectedFlat+div(protectedPopulation100,100);
  const afterCityFor=(value,exempt)=>{const held=Math.min(Math.max(0,value),Math.max(0,exempt));return held+div((value-held)*100,cityDiv);};
  const afterCity=afterCityFor(subtotal,cityProtected);
@@ -89,5 +91,5 @@ function supply(r,g,p,s,globalEra){
  const landCityDerived=land-finalFor(base+nonCityFlat+gpLand,protectedBase+nonCityProtected);
  const cityDerived=landCityDerived+navalCities+navalBuildings;
  const citySupplyPerCity=s.cities.length?cityDerived/s.cities.length:0;
- return {named,protectedBase,cityProtected,protectedPopulation100,navalFlatBuildings,navalPopulation,policyGross,policyNet,protectedPolicy,protectedTraitFlat,split,landTotal:split?land:null,navalTotal:split?naval:null,landBeforeWar,gpLand,gpNaval,navalBase,navalCities,navalBuildings,coastalCount,landCityDerived,tech,techForPenalty,flatDiv,popDiv,baseGross,base,flatGross,flat,popGross,popAfterCity,penalizedCities,populationPenaltyBps,population,flatParts,popParts,subtotal,effective,cityDiv,afterCity,difficultyPct,beforeWar,weariness,total,techReduction,cityDerived,citySupplyPerCity,pop:s.cities.reduce((a,c)=>a+c.pop,0),hBase,hCity,hPop};
+ return {named,protectedCityFlat,protectedBase,cityProtected,protectedPopulation100,navalFlatBuildings,navalPopulation,policyGross,policyNet,protectedPolicy,protectedTraitFlat,split,landTotal:split?land:null,navalTotal:split?naval:null,landBeforeWar,gpLand,gpNaval,navalBase,navalCities,navalBuildings,coastalCount,landCityDerived,tech,techForPenalty,flatDiv,popDiv,baseGross,base,flatGross,flat,popGross,popAfterCity,penalizedCities,populationPenaltyBps,population,flatParts,popParts,subtotal,effective,cityDiv,afterCity,difficultyPct,beforeWar,weariness,total,techReduction,cityDerived,citySupplyPerCity,pop:s.cities.reduce((a,c)=>a+c.pop,0),hBase,hCity,hPop};
 }

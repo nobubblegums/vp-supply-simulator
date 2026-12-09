@@ -5,7 +5,7 @@ function renderBonuses(s,r,g,p,resolved=resolveBonuses(s,r,g,p)){
  const cap=capitalIndex(s),capital=cap>=0?s.cities[cap].name:'No cities';
  $('bonus-summary').textContent=active.size+' active · '+s.cities.filter(c=>c.coastal).length+' coastal / '+s.cities.length+' cities · wonder host: '+capital;
  $('legacy-bonus-note').hidden=!s.legacyBonuses;
- $('finisher-status').textContent=r.policyBoosts?p.preset+' finisher: '+(resolved.finished?'active':'not yet active')+' · estimated turn '+finisherTurn(r,g,p.preset):'';
+ $('finisher-status').textContent=policyEnabled(r,p.preset)?p.preset+' finisher: '+(resolved.finished?'active':'not yet active')+' · estimated turn '+finisherTurn(r,g,p.preset):'';
  $('bonus-groups').innerHTML=BONUS_GROUPS.map(([group,scope,items],i)=>{
   const body=items.map(base=>{
    const b=scenarioBonus(BONUS_CATALOG[base.id],r,g,p,s);

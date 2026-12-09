@@ -44,11 +44,10 @@ const BONUS_GROUPS=[
 const BONUS_CATALOG=Object.fromEntries(BONUS_GROUPS.flatMap(([group,scope,items])=>items.map(item=>[item.id,{group,scope,...item}])));
 function capitalIndex(s){const i=s.cities.findIndex(c=>!c.puppet);return i<0?(s.cities.length?0:-1):i;}
 const BARRACKS_LINE=new Set(['barracks','armory','academy']);
-function finisherActive(r,g,p,s){return !!(r?.policyBoosts&&g&&p&&s.turn>=finisherTurn(r,g,p.preset));}
+function finisherActive(r,g,p,s){return !!(g&&p&&policyEnabled(r,p.preset)&&s.turn>=finisherTurn(r,g,p.preset));}
 function scenarioBonus(b,r,g,p,s){
  if(r?.navalSplit&&b.scope==='coastal')return b.id==='harbor'?{...b,flat:0,navalRate:r.navalHarborRate??10}:{...b,flat:0,naval:r.navalBuilding};
- if(!r?.policyBoosts)return b;
- if(b.id==='guardhouse')return {...b,rate:r.guardhouseRate};
+ if(b.id==='guardhouse'&&policyEnabled(r,'Tradition'))return {...b,rate:r.guardhouseRate};
  if(p?.preset==='Authority'&&finisherActive(r,g,p,s)&&BARRACKS_LINE.has(b.replaces||b.id))return {...b,flat:(b.flat||0)+r.authorityFinisherFlat,policyFlat:r.authorityFinisherFlat};
  return b;
 }

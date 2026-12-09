@@ -21,10 +21,13 @@ const POLICY_FIELDS=[
  ['authorityFinisherFlat','Authority: extra flat per barracks-line building',0,50]
 ];
 const DEFAULT_POLICY_RULES={policyBoosts:0,traditionFinisherTurn:105,progressFinisherTurn:105,authorityFinisherTurn:105,traditionFinisherRate:10,guardhouseRate:20,progressFinisherFlat:1,authorityFinisherFlat:1};
-function policyRules(r){return Object.fromEntries(Object.keys(DEFAULT_POLICY_RULES).map(k=>[k,r?.[k]??DEFAULT_POLICY_RULES[k]]));}
+const POLICY_BOOST_KEYS={Tradition:'traditionBoost',Progress:'progressBoost',Authority:'authorityBoost'};
+function policyEnabled(r,preset){return !!(r?.[POLICY_BOOST_KEYS[preset]]??r?.policyBoosts);}
+function anyPolicyBoost(r){return Object.keys(POLICY_BOOST_KEYS).some(p=>policyEnabled(r,p));}
+function policyRules(r){const q=Object.fromEntries(Object.keys(DEFAULT_POLICY_RULES).map(k=>[k,r?.[k]??DEFAULT_POLICY_RULES[k]]));for(const k of Object.values(POLICY_BOOST_KEYS))if(r?.[k]!==undefined)q[k]=r[k];return q;}
 function validatePolicyRules(r){
  const q=policyRules(r);
- if(![0,1].includes(q.policyBoosts))throw Error('Invalid policy boosts toggle.');
+ if(![0,1].includes(q.policyBoosts)||Object.values(POLICY_BOOST_KEYS).some(k=>q[k]!==undefined&&![0,1].includes(q[k])))throw Error('Invalid policy boosts toggle.');
  for(const [k,,min,max] of POLICY_FIELDS)if(!Number.isInteger(q[k])||q[k]<min||q[k]>max)throw Error('Invalid policy coefficient: '+k);
  return q;
 }
@@ -44,7 +47,7 @@ function validateNavalRules(r){
  for(const [k,,min,max] of NAVAL_FIELDS)if(!Number.isInteger(q[k])||q[k]<min||q[k]>max)throw Error('Invalid naval coefficient: '+k);
  return q;
 }
-const DEFAULT_PROTECTION_RULES={protectPolicyTech:0,protectTraitTech:0,protectGuardhouseTech:0,protectTraitPopTech:0};
+const DEFAULT_PROTECTION_RULES={protectPolicyTech:0,protectTraitTech:0,protectGuardhouseTech:0,protectTraitPopTech:0,protectBaseSupply:0,protectCityFlat:0};
 function protectionRules(r,defaultValue=0){
  const q={};
  for(const k of Object.keys(DEFAULT_PROTECTION_RULES)){q[k]=r?.[k]??(['protectPolicyTech','protectTraitTech'].includes(k)?defaultValue:0);if(![0,1].includes(q[k]))throw Error('Invalid technology protection: '+k);}

@@ -7,13 +7,15 @@ function renderScenarios(){
  $('scenario-list').innerHTML=state.scenarios.map(q=>'<div class="scenario-chip '+(q.id===s.id?'selected':'')+'"><button data-scenario="'+q.id+'" aria-label="Select '+esc(scenarioLabel(q))+'"><i style="background:'+q.color+'"></i>'+esc(scenarioLabel(q))+(q.id===1?' · reference':'')+'</button>'+(q.id===1?'':'<button data-remove-scenario="'+q.id+'" title="Remove proposal" aria-label="Remove '+esc(q.name)+'">×</button>')+'</div>').join('');
  $('scenario-add').disabled=$('scenario-copy').disabled=state.scenarios.length>=5;
  $('scenario-meta').innerHTML='<label class="field"><span>Scenario name</span><input id="scenario-name" maxlength="100" value="'+esc(s.name)+'" '+disabled+'></label><label class="field"><span>Specification / assumptions</span><textarea id="scenario-description" maxlength="3000" '+disabled+'>'+esc(s.description)+'</textarea></label><label class="field"><span>Proposal URL (optional)</span><input id="scenario-url" maxlength="1000" value="'+esc(s.url)+'" '+disabled+'></label><p class="small muted">Edit coefficients in the scenario sections above.</p>';
- $('policy-boosts').checked=!!s.rules.policyBoosts;
- $('policy-fields').innerHTML=POLICY_FIELDS.map(([k,l,min,max])=>number(l,s.rules[k],min,max,'data-policy-rule="'+k+'" '+(s.rules.policyBoosts?'':'disabled'))).join('');
+ for(const [preset,k] of Object.entries(POLICY_BOOST_KEYS))$('boost-'+preset.toLowerCase()).checked=policyEnabled(s.rules,preset);
+ $('protect-base-supply').checked=!!s.rules.protectBaseSupply;
+ $('protect-city-flat').checked=!!s.rules.protectCityFlat;
+ $('policy-fields').innerHTML=POLICY_FIELDS.map(([k,l,min,max])=>number(l,s.rules[k],min,max,'data-policy-rule="'+k+'" '+(policyEnabled(s.rules,k==='guardhouseRate'?'Tradition':Object.keys(POLICY_BOOST_KEYS).find(p=>k.startsWith(p.toLowerCase())))?'':'disabled'))).join('');
  $('naval-split').checked=!!s.rules.navalSplit;
  $('protect-policy-tech').checked=!!s.rules.protectPolicyTech;
  $('protect-trait-tech').checked=!!s.rules.protectTraitTech;
  $('naval-fields').innerHTML=NAVAL_FIELDS.map(([k,l,min,max])=>number(l,k==='gpLandPercent'?100-s.rules[k]:s.rules[k],min,max,'data-naval-rule="'+k+'" '+(s.rules.navalSplit?'':'disabled'))).join('');
- $('reference-note').textContent=state.scenarios[0].rules.policyBoosts||state.scenarios[0].rules.navalSplit||state.scenarios[0].rules.protectPolicyTech||state.scenarios[0].rules.protectTraitTech||state.scenarios[0].rules.protectGuardhouseTech||state.scenarios[0].rules.protectTraitPopTech?'Comparisons use '+scenarioLabel(state.scenarios[0])+' as the reference.'+(state.scenarios[0].rules.protectPolicyTech?' Flat policy penalty protection on.':'')+(state.scenarios[0].rules.protectTraitTech?' Flat trait penalty protection on.':'')+(state.scenarios[0].rules.protectGuardhouseTech?' Population policy penalty protection on.':'')+(state.scenarios[0].rules.protectTraitPopTech?' Population trait penalty protection on.':''):'Base VP coefficients remain protected. The policy boost proposal and naval separation are independent optional overlays.';
+ $('reference-note').textContent=anyPolicyBoost(state.scenarios[0].rules)||state.scenarios[0].rules.protectBaseSupply||state.scenarios[0].rules.protectCityFlat||state.scenarios[0].rules.navalSplit||state.scenarios[0].rules.protectPolicyTech||state.scenarios[0].rules.protectTraitTech||state.scenarios[0].rules.protectGuardhouseTech||state.scenarios[0].rules.protectTraitPopTech?'Comparisons use '+scenarioLabel(state.scenarios[0])+' as the reference.'+(state.scenarios[0].rules.protectBaseSupply?' Base supply protection on.':'')+(state.scenarios[0].rules.protectCityFlat?' Automatic city supply protection on.':'')+(state.scenarios[0].rules.protectPolicyTech?' Flat policy penalty protection on.':'')+(state.scenarios[0].rules.protectTraitTech?' Flat trait penalty protection on.':'')+(state.scenarios[0].rules.protectGuardhouseTech?' Population policy penalty protection on.':'')+(state.scenarios[0].rules.protectTraitPopTech?' Population trait penalty protection on.':''):'Base VP coefficients remain protected. The policy boost proposal and naval separation are independent optional overlays.';
  $('within-view').hidden=view!=='within';$('comparison-view').hidden=view!=='compare';
  $('view-within').classList.toggle('primary',view==='within');$('view-compare').classList.toggle('primary',view==='compare');
 }
@@ -75,7 +77,9 @@ function initComparison(){
  $('protect-policy-tech').addEventListener('change',e=>{currentScenario(state).rules.protectPolicyTech=e.target.checked?1:0;refresh();});
  $('protect-trait-tech').addEventListener('change',e=>{currentScenario(state).rules.protectTraitTech=e.target.checked?1:0;refresh();});
  $('naval-split').addEventListener('change',e=>{currentScenario(state).rules.navalSplit=e.target.checked?1:0;refresh();});
- $('policy-boosts').addEventListener('change',e=>{currentScenario(state).rules.policyBoosts=e.target.checked?1:0;refresh();});
+ for(const [preset,k] of Object.entries(POLICY_BOOST_KEYS))$('boost-'+preset.toLowerCase()).addEventListener('change',e=>{const r=currentScenario(state).rules;for(const [p,key] of Object.entries(POLICY_BOOST_KEYS))r[key]=policyEnabled(r,p)?1:0;r.policyBoosts=0;r[k]=e.target.checked?1:0;refresh();});
+ $('protect-base-supply').addEventListener('change',e=>{currentScenario(state).rules.protectBaseSupply=e.target.checked?1:0;refresh();});
+ $('protect-city-flat').addEventListener('change',e=>{currentScenario(state).rules.protectCityFlat=e.target.checked?1:0;refresh();});
  $('view-within').addEventListener('click',()=>{view='within';render();});
  $('view-compare').addEventListener('click',()=>{view='compare';render();});
  $('scenario-add').addEventListener('click',()=>newScenario(false));$('scenario-copy').addEventListener('click',()=>newScenario(true));
