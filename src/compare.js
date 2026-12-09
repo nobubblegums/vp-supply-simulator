@@ -10,8 +10,10 @@ function renderScenarios(){
  $('policy-boosts').checked=!!s.rules.policyBoosts;
  $('policy-fields').innerHTML=POLICY_FIELDS.map(([k,l,min,max])=>number(l,s.rules[k],min,max,'data-policy-rule="'+k+'" '+(s.rules.policyBoosts?'':'disabled'))).join('');
  $('naval-split').checked=!!s.rules.navalSplit;
+ $('protect-policy-tech').checked=!!s.rules.protectPolicyTech;
+ $('protect-trait-tech').checked=!!s.rules.protectTraitTech;
  $('naval-fields').innerHTML=NAVAL_FIELDS.map(([k,l,min,max])=>number(l,s.rules[k],min,max,'data-naval-rule="'+k+'" '+(s.rules.navalSplit?'':'disabled'))).join('');
- $('reference-note').textContent=state.scenarios[0].rules.policyBoosts||state.scenarios[0].rules.navalSplit?'Comparisons use '+scenarioLabel(state.scenarios[0])+' as the reference.':'Base VP coefficients remain protected. Policy boosts and naval separation are independent optional overlays.';
+ $('reference-note').textContent=state.scenarios[0].rules.policyBoosts||state.scenarios[0].rules.navalSplit||state.scenarios[0].rules.protectPolicyTech||state.scenarios[0].rules.protectTraitTech?'Comparisons use '+scenarioLabel(state.scenarios[0])+' as the reference.'+(state.scenarios[0].rules.protectPolicyTech?' Policy tech protection on.':'')+(state.scenarios[0].rules.protectTraitTech?' Trait tech protection on.':''):'Base VP coefficients remain protected. Policy boosts and naval separation are independent optional overlays.';
  $('within-view').hidden=view!=='within';$('comparison-view').hidden=view!=='compare';
  $('view-within').classList.toggle('primary',view==='within');$('view-compare').classList.toggle('primary',view==='compare');
 }
@@ -70,6 +72,8 @@ function exportReport(){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out.join('\n')],{type:'text/csv'}));a.download='vp-supply-comparison.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
 function initComparison(){
+ $('protect-policy-tech').addEventListener('change',e=>{currentScenario(state).rules.protectPolicyTech=e.target.checked?1:0;refresh();});
+ $('protect-trait-tech').addEventListener('change',e=>{currentScenario(state).rules.protectTraitTech=e.target.checked?1:0;refresh();});
  $('naval-split').addEventListener('change',e=>{currentScenario(state).rules.navalSplit=e.target.checked?1:0;refresh();});
  $('policy-boosts').addEventListener('change',e=>{currentScenario(state).rules.policyBoosts=e.target.checked?1:0;refresh();});
  $('view-within').addEventListener('click',()=>{view='within';render();});
