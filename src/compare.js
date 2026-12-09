@@ -4,13 +4,14 @@ function signed(v,digits=0){return v===null?'—':(v>0?'+':'')+v.toFixed(digits)
 function formatNum(v,digits=1){return v===null?'—':v.toFixed(digits);}
 function editScenarioRules(change){
  let s=currentScenario(state);
- if(s.id===1){s=forkReference(state);if(!s){alert('All five scenario slots are occupied. Remove a proposal before modifying Current VP.');render();return false;}matrixId=s.id;}
+ if(s.id===1){s=forkReference(state);if(!s){alert('All '+MAX_SCENARIOS+' scenario slots are occupied. Remove a proposal before modifying Current VP.');render();return false;}matrixId=s.id;}
  change(s.rules);refresh();return true;
 }
 function renderScenarios(){
  const s=currentScenario(state),disabled=s.id===1?'disabled':'';
  $('scenario-list').innerHTML=state.scenarios.map(q=>'<div class="scenario-chip '+(q.id===s.id?'selected':'')+'"><button data-scenario="'+q.id+'" aria-label="Select '+esc(scenarioLabel(q))+'"><i style="background:'+q.color+'"></i>'+esc(scenarioLabel(q))+(q.id===1?' · reference':'')+'</button>'+(q.id===1?'':'<button data-remove-scenario="'+q.id+'" title="Remove proposal" aria-label="Remove '+esc(q.name)+'">×</button>')+'</div>').join('');
- $('scenario-add').disabled=$('scenario-copy').disabled=state.scenarios.length>=5;
+ $('scenario-add').disabled=$('scenario-copy').disabled=state.scenarios.length>=MAX_SCENARIOS;
+ $('scenario-count').textContent=state.scenarios.length+' / '+MAX_SCENARIOS;
  $('scenario-meta').innerHTML='<label class="field"><span>Scenario name</span><input id="scenario-name" maxlength="100" value="'+esc(s.name)+'" '+disabled+'></label><label class="field"><span>Specification / assumptions</span><textarea id="scenario-description" maxlength="3000" '+disabled+'>'+esc(s.description)+'</textarea></label><label class="field"><span>Proposal URL (optional)</span><input id="scenario-url" maxlength="1000" value="'+esc(s.url)+'" '+disabled+'></label><p class="small muted">Edit coefficients in the scenario sections above.</p>';
  for(const [preset,k] of Object.entries(POLICY_BOOST_KEYS))$('boost-'+preset.toLowerCase()).checked=policyEnabled(s.rules,preset);
  $('protect-base-supply').checked=!!s.rules.protectBaseSupply;
@@ -27,7 +28,7 @@ function renderScenarios(){
  $('view-within').classList.toggle('primary',view==='within');$('view-compare').classList.toggle('primary',view==='compare');
 }
 function newScenario(duplicate){
- if(state.scenarios.length>=5)return;
+ if(state.scenarios.length>=MAX_SCENARIOS)return;
  const s=duplicate?currentScenario(state):state.scenarios[0],id=state.nextScenarioId++;
  const q=makeScenario(id,duplicate?(s.name+' copy').slice(0,100):'Proposal '+id,scenarioRules(state,s),duplicate?s.description:'',duplicate?s.url:'');
  q.color=SCENARIO_COLORS.find(c=>!state.scenarios.some(x=>x.color===c))||SCENARIO_COLORS[0];

@@ -1,5 +1,6 @@
 /* One shared pool of player trajectories; rulesets are independent. */
-const SCENARIO_COLORS=['#aeb9ca','#66cfc1','#e9b46b','#c79af1','#ed8496'];
+const MAX_SCENARIOS=9;
+const SCENARIO_COLORS=['#aeb9ca','#66cfc1','#e9b46b','#c79af1','#ed8496','#6aa9ff','#a3ce76','#f2a574','#e5dc77'];
 const PROPOSAL_DESCRIPTION='Remove era decay, reduce starting supply and tech penalties, replace the empire-wide divisor with a population recruitment penalty of 0.5 percentage points per city beyond the first, remove automatic per-city supply. No new policy or naval mechanics. Base and tech coefficients are provisional.';
 const SIMPLIFIED_RULES={...DEFAULT_RULES,reduceStartingSupply:1,baseEraReduction:0,flatTechMultiplier:50,popTechMultiplier:50,basePerCity:0,aiPerCity:0,cityPenaltyMode:1,cityPenalty:0,popCityPenaltyBps:50,popCityExemptCount:1,protectPolicyTech:1,protectTraitTech:1};
 function makeScenario(id,name,rules,description='',url=''){return {id,name,description,url,rules:{...rules},color:SCENARIO_COLORS[(id-1)%SCENARIO_COLORS.length]};}
@@ -33,7 +34,7 @@ function scenarioLabel(s){
 function currentScenario(x){return x.scenarios.find(s=>s.id===x.activeScenarioId)||x.scenarios[0];}
 function scenarioRules(x,s=currentScenario(x)){return {...(s.id===1?DEFAULT_RULES:s.rules),totalTechs:x.rules.totalTechs};}
 function forkReference(x,rules=DEFAULT_RULES){
- if(x.scenarios.length>=5)return null;
+ if(x.scenarios.length>=MAX_SCENARIOS)return null;
  const used=new Set(x.scenarios.map(s=>s.id));let id=Math.max(...used)+1;if(id>1e9){id=2;while(used.has(id))id++;}
  let name=MODIFIED_REFERENCE_NAME,n=2;while(x.scenarios.some(s=>s.name===name))name=MODIFIED_REFERENCE_NAME+' '+n++;
  const q=makeScenario(id,name,{...rules,totalTechs:x.rules.totalTechs},'Editable copy of the pinned Current VP reference.');
@@ -47,7 +48,7 @@ function normalizeScenarios(x){
   x.rules={...DEFAULT_RULES,totalTechs:legacy.totalTechs};seedScenarios(x);
   if(different){x.scenarios.push(makeScenario(7,'Imported rules',legacy,'Migrated from v0.1.'));x.activeScenarioId=7;x.nextScenarioId=8;}
  }
- if(!Array.isArray(x.scenarios)||x.scenarios.length<1||x.scenarios.length>5||x.scenarios[0].id!==1)throw Error('Invalid scenario count or missing baseline.');
+ if(!Array.isArray(x.scenarios)||x.scenarios.length<1||x.scenarios.length>MAX_SCENARIOS||x.scenarios[0].id!==1)throw Error('Invalid scenario count or missing baseline.');
  const ids=new Set();let legacyReference=null;
  for(const s of x.scenarios){
   if(!Number.isInteger(s.id)||s.id<1||s.id>1e9||ids.has(s.id)||typeof s.name!=='string'||s.name.length>100||typeof s.description!=='string'||s.description.length>3000||typeof s.url!=='string'||s.url.length>1000||!/^#[0-9a-f]{6}$/i.test(s.color)||!s.rules)throw Error('Invalid scenario.');
@@ -84,7 +85,7 @@ function normalizeScenarios(x){
  if(legacyReference){
   const priorActive=x.activeScenarioId;
   const q=forkReference(x,legacyReference);
-  if(!q)throw Error('This older project has a modified reference and five occupied scenario slots. Free a slot in the exported JSON before importing; no scenario has been overwritten.');
+  if(!q)throw Error('This older project has a modified reference and '+MAX_SCENARIOS+' occupied scenario slots. Free a slot in the exported JSON before importing; no scenario has been overwritten.');
   ids.add(q.id);if(priorActive!==1)x.activeScenarioId=priorActive;
  }
  // Replace the retired, unedited stock policy proposal only. Keep customized versions.
@@ -94,7 +95,7 @@ function normalizeScenarios(x){
   if(legacy&&Object.keys(oldStock).every(k=>legacy.rules[k]===oldStock[k])&&Object.keys(POLICY_BOOST_KEYS).every(p=>policyEnabled(legacy.rules,p))){
    x.scenarios=x.scenarios.filter(s=>s!==legacy);ids.delete(legacy.id);
   }
-  if(x.scenarios.length<5&&!x.scenarios.some(s=>s.name==='Current + Sanity Fixes')){
+  if(x.scenarios.length<MAX_SCENARIOS&&!x.scenarios.some(s=>s.name==='Current + Sanity Fixes')){
    const q=sanityScenario(Math.max(...ids)+1);
    q.color=SCENARIO_COLORS.find(c=>!x.scenarios.some(s=>s.color===c))||q.color;
    x.scenarios.splice(1,0,q);ids.add(q.id);if(legacy&&x.activeScenarioId===legacy.id&&!ids.has(legacy.id))x.activeScenarioId=q.id;
@@ -103,7 +104,7 @@ function normalizeScenarios(x){
  }
  // Insert the new built-in once without changing existing IDs or overwriting custom scenarios.
  if(x.navalPresetIntroduced!==true){
-  if(x.scenarios.length<5&&!x.scenarios.some(s=>s.name==='Simplified + naval split')){
+  if(x.scenarios.length<MAX_SCENARIOS&&!x.scenarios.some(s=>s.name==='Simplified + naval split')){
    const q=navalScenario(Math.max(...ids)+1);
    q.color=SCENARIO_COLORS.find(c=>!x.scenarios.some(s=>s.color===c))||q.color;
    const policyIndex=x.scenarios.findIndex(s=>s.name==='Simplified + policy boosts');

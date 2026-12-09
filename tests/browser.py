@@ -16,6 +16,7 @@ with sync_playwright() as pw:
     assert page.locator('#bonus-groups h3').all_text_contents()==['Common buildings','Coastal buildings','Policies','Wonders (one per player)','Faith buildings / beliefs','Unique buildings (optional)']
     assert page.locator('#chart path').count()==3
     assert page.locator('[data-scenario]').count()==4
+    assert page.locator('#scenario-count').inner_text()=='4 / 9'
     assert 'cities' in page.locator('#chart-legend').inner_text()
     assert 'pop' in page.locator('#chart-legend').inner_text()
     assert page.locator('#snapshot-fields + .snapshot-chart-options #peace').count()==1
@@ -147,6 +148,14 @@ with sync_playwright() as pw:
     assert 'Mean production loss' not in page.locator('#scenario-report').inner_text()
     page.locator('#view-within').click()
     page.set_viewport_size({'width':390,'height':844});assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    assert not errors,errors
+    page.set_viewport_size({'width':1360,'height':1000})
+    while page.locator('[data-scenario]').count()<9:
+        page.locator('#scenario-add').click()
+    assert page.locator('#scenario-count').inner_text()=='9 / 9'
+    assert page.locator('#scenario-add').is_disabled()
+    assert page.locator('#scenario-copy').is_disabled()
+    page.locator('#view-compare').click()
     assert not errors,errors
     browser.close()
 print('PASS: browser, checkpoint editing, city creation, player limits, overlays, scenario serialization (mocked storage), mobile width.')
