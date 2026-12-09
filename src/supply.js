@@ -18,7 +18,7 @@ function supply(r,g,p,s,globalEra){
  const effective=s.cities.length?Math.max(1,s.cities.length-s.cities.filter(c=>c.puppet).length-s.cities.filter(c=>c.ignore).length):0;
  const penalizedCities=Math.max(0,(r.countAllCities?s.cities.length:effective)-(r.popCityExemptCount||0));
  const populationPenaltyBps=r.cityPenaltyMode===1?penalizedCities*r.popCityPenaltyBps:0;
- let flat100=s.policyFlat*100,pop100=0,popAfterCity100=0,traitFlat100=0,protectedPop100=0;
+ let flat100=s.policyFlat*100,policyFlat100=s.policyFlat*100,pop100=0,popAfterCity100=0,traitFlat100=0,protectedPop100=0;
  const guardhouseIndex=capitalIndex(s),guardhouseRate=r.protectGuardhouseTech&&named.details.some(d=>d.id==='guardhouse'&&d.count>0)?Math.max(0,scenarioBonus(BONUS_CATALOG.guardhouse,r,g,p,s).rate||0):0;
  let flatParts={CityCount:0,Traits:0,Buildings:0,Policies:s.policyFlat,Puppets:0};
  let popParts={Base:0,Traits:0,Buildings:0,Policies:0,Puppets:0};
@@ -27,25 +27,28 @@ function supply(r,g,p,s,globalEra){
   const flatRate=hCity+p.traitCity+s.globalFlat+c.flat;
   const f=flatRate*weight;
   // The trait's extra puppet weighting is a marginal contribution, not the whole puppet's supply.
-  const ordinaryWeight=weight-(c.puppet&&r.protectTraitTech?Math.max(0,p.traitPuppet):0);
+  const ordinaryFlatWeight=weight-(c.puppet&&r.protectTraitTech?Math.max(0,p.traitPuppet):0);
+  const ordinaryWeight=weight-(c.puppet&&r.protectTraitPopTech?Math.max(0,p.traitPuppet):0);
+  const policyCityFlat=named.cities[i].policyFlat*ordinaryFlatWeight;
+  policyFlat100+=policyCityFlat;
   const rate=hPop+p.traitPop+s.policyPop+s.globalPop+c.rate;
   const pop=div(c.pop*weight*rate,100);
   // Protect positive selected population contributions before the city-rate penalty.
-  const exemptRate=(r.protectTraitTech||r.protectTraitPopTech?Math.max(0,p.traitPop):0)+(i===guardhouseIndex?guardhouseRate:0);
+  const exemptRate=(r.protectTraitPopTech?Math.max(0,p.traitPop):0)+(r.protectGuardhouseTech?Math.max(0,s.policyPop):0)+(i===guardhouseIndex?guardhouseRate:0);
   const ordinaryRate=rate-exemptRate;
   const exempt100=exemptRate||ordinaryWeight!==weight?Math.min(Math.max(0,pop),Math.max(0,pop-div(c.pop*ordinaryWeight*ordinaryRate,100))):0;
   const adjusted=r.cityPenaltyMode===1?exempt100+div(c.pop*ordinaryWeight*Math.max(0,ordinaryRate*100-populationPenaltyBps),10000):pop;
   flat100+=f;pop100+=pop;popAfterCity100+=adjusted;protectedPop100+=exempt100;
   // Remove both trait effects in one counterfactual to avoid counting their interaction twice.
-  if(r.protectTraitTech)traitFlat100+=Math.max(0,f-(flatRate-Math.max(0,p.traitCity))*ordinaryWeight);
-  if(c.puppet){flatParts.Puppets+=f/100;popParts.Puppets+=pop/100;}
-  else{flatParts.CityCount+=hCity;flatParts.Traits+=p.traitCity;flatParts.Buildings+=s.globalFlat+c.flat-named.progressFlat;flatParts.Policies+=named.progressFlat;
+  if(r.protectTraitTech)traitFlat100+=Math.max(0,f-(flatRate-Math.max(0,p.traitCity))*ordinaryFlatWeight);
+  if(c.puppet){flatParts.Puppets+=(f-policyCityFlat)/100;flatParts.Policies+=policyCityFlat/100;popParts.Puppets+=pop/100;}
+  else{flatParts.CityCount+=hCity;flatParts.Traits+=p.traitCity;flatParts.Buildings+=s.globalFlat+c.flat-named.cities[i].policyFlat;flatParts.Policies+=named.cities[i].policyFlat;
    popParts.Base+=c.pop*hPop/100;popParts.Traits+=c.pop*p.traitPop/100;popParts.Policies+=c.pop*s.policyPop/100;popParts.Buildings+=c.pop*(s.globalPop+c.rate)/100;}
  }
  // Preserve VP's integer stages and aggregate clamping. Allocate protected positive
  // contributions out of the existing gross amount, not on top of it.
  const flatGross=Math.max(0,div(flat100,100));
- const policyGross=Math.min(flatGross,Math.max(0,named.details.filter(d=>d.id==='dominance'||d.id==='unitedFront').reduce((v,d)=>v+d.flat,0)));
+ const policyGross=Math.min(flatGross,Math.max(0,div(policyFlat100,100)));
  const protectedPolicy=r.protectPolicyTech?policyGross:0;
  const protectedTraitFlat=r.protectTraitTech?Math.min(flatGross-policyGross,Math.max(0,div(traitFlat100,100))):0;
  const protectedFlat=protectedPolicy+protectedTraitFlat;

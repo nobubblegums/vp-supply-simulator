@@ -47,17 +47,16 @@ const BARRACKS_LINE=new Set(['barracks','armory','academy']);
 function finisherActive(r,g,p,s){return !!(r?.policyBoosts&&g&&p&&s.turn>=finisherTurn(r,g,p.preset));}
 function scenarioBonus(b,r,g,p,s){
  if(r?.navalSplit&&b.scope==='coastal')return b.id==='harbor'?{...b,flat:0,navalRate:r.navalHarborRate??10}:{...b,flat:0,naval:r.navalBuilding};
- if(b.id==='harbor'&&r?.harborLandRate>0)return {...b,flat:0,rate:r.harborLandRate};
  if(!r?.policyBoosts)return b;
  if(b.id==='guardhouse')return {...b,rate:r.guardhouseRate};
- if(p?.preset==='Authority'&&finisherActive(r,g,p,s)&&BARRACKS_LINE.has(b.replaces||b.id))return {...b,flat:(b.flat||0)+r.authorityFinisherFlat};
+ if(p?.preset==='Authority'&&finisherActive(r,g,p,s)&&BARRACKS_LINE.has(b.replaces||b.id))return {...b,flat:(b.flat||0)+r.authorityFinisherFlat,policyFlat:r.authorityFinisherFlat};
  return b;
 }
 function resolveBonuses(s,r,g,p){
  const active=new Set((s.bonuses||[]).filter(id=>Object.hasOwn(BONUS_CATALOG,id)));
  // A replacement may be checked together with its generic building; count only the replacement.
  const replaced=new Set([...active].map(id=>BONUS_CATALOG[id].replaces).filter(Boolean));
- const cap=capitalIndex(s),cities=s.cities.map(()=>({flat:0,rate:0,naval:0,navalPop:0})),details=[];
+ const cap=capitalIndex(s),cities=s.cities.map(()=>({flat:0,rate:0,naval:0,navalPop:0,policyFlat:0})),details=[];
  let policyFlat=0,policyPop=0;
  for(const id of active){
   const b=scenarioBonus(BONUS_CATALOG[id],r,g,p,s);if(replaced.has(id))continue;
@@ -65,7 +64,7 @@ function resolveBonuses(s,r,g,p){
   let count=0,flat=0,pop=0,naval=0,navalPop=0;
   for(let i=0;i<s.cities.length;i++){
    const c=s.cities[i];if(b.scope==='capital'&&i!==cap||b.scope==='coastal'&&!c.coastal)continue;
-   cities[i].flat+=b.flat||0;cities[i].rate+=b.rate||0;cities[i].naval+=b.naval||0;cities[i].navalPop+=c.pop*(b.navalRate||0);navalPop+=c.pop*(b.navalRate||0);count++;flat+=b.flat||0;naval+=b.naval||0;pop+=c.pop*(b.rate||0)/100;
+   cities[i].flat+=b.flat||0;cities[i].policyFlat+=b.policyFlat||0;cities[i].rate+=b.rate||0;cities[i].naval+=b.naval||0;cities[i].navalPop+=c.pop*(b.navalRate||0);navalPop+=c.pop*(b.navalRate||0);count++;flat+=b.flat||0;naval+=b.naval||0;pop+=c.pop*(b.rate||0)/100;
   }
   details.push({id,count,flat,pop,naval,navalPop:navalPop/100});
  }
@@ -77,7 +76,7 @@ function resolveBonuses(s,r,g,p){
  }
  if(finished&&p.preset==='Progress'){
   progressFlat=r.progressFinisherFlat;
-  for(const c of cities)c.flat+=progressFlat;
+  for(const c of cities){c.flat+=progressFlat;c.policyFlat+=progressFlat;}
   details.push({id:'progressFinisher',name:'Progress finisher',scope:'city',count:cities.length,flat:progressFlat*cities.length});
  }
  return {cities,policyFlat,policyPop,details,progressFlat,finished};

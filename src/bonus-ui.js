@@ -14,7 +14,7 @@ function renderBonuses(s,r,g,p,resolved=resolveBonuses(s,r,g,p)){
    const effect=replaced.has(b.id)?'Replaced by unique building':d?(b.scope==='policy'?'Active':d.count+' eligible '+(d.count===1?'city':'cities')):'';
    return '<label class="bonus-option"><input type="checkbox" data-bonus="'+b.id+'" '+(active.has(b.id)?'checked':'')+'><span><b>'+esc(b.name)+'</b><small>'+esc(amount+' · '+suffix+(b.replaces?' · replaces '+BONUS_CATALOG[b.replaces].name:''))+'</small>'+(effect?'<small class="bonus-effect">'+esc(effect)+'</small>':'')+'</span></label>';
   }).join('');
-  const protection=items.some(b=>b.id==='guardhouse')?'<label class="small muted" title="Royal Guardhouse only; independent of the policy boost proposal; exempts its bonus from technology and city-count penalties"><input id="protect-guardhouse-tech" type="checkbox" data-pop-protection="protectGuardhouseTech" '+(r.protectGuardhouseTech?'checked':'')+'> Protect Royal Guardhouse from penalties (scenario)</label>':'';
+  const protection=items.some(b=>b.id==='guardhouse')?'<label class="small muted" title="Population supply from policies, including Royal Guardhouse and the Tradition finisher, exempt from technology and city-count penalties"><input id="protect-guardhouse-tech" type="checkbox" data-pop-protection="protectGuardhouseTech" '+(r.protectGuardhouseTech?'checked':'')+'> Protect policy population supply from penalties (scenario)</label>':'';
   return '<section class="bonus-group"><h3>'+esc(group)+'</h3><div class="bonus-options">'+body+'</div>'+protection+'</section>';
  }).join('');
  const namedRows=items=>items.length?items.map(d=>{
