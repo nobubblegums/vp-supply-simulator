@@ -8,3 +8,5 @@
 
 /* Full-width, responsive detailed attribution. */
 .detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}.detail-column{display:grid;gap:14px;min-width:0}.detail-section{border:1px solid #536176;border-radius:8px;padding:12px 14px;min-width:0;background:#151d29}.detail-section h4{margin:0 0 7px;color:var(--fg);font-size:13px}.detail-section .break-row:last-child{border-bottom:0}.detail-pool-heading,.detail-named-heading{margin:16px 0 10px}.detail-section .break-row{flex-wrap:wrap;gap:4px 12px}.detail-section .break-row strong{margin-left:auto;white-space:normal;text-align:right}#individual-cities-section summary span{margin-left:8px}@media(max-width:700px){.detail-grid{grid-template-columns:1fr}}
+
+#chart-legend{font-size:13px;gap:8px 18px;color:var(--fg)}#chart-legend small{font-size:13px;color:var(--muted)}#chart-legend span{flex-wrap:wrap;gap:4px 6px}.snapshot-chart-options{margin:8px 0 12px}

@@ -7,12 +7,15 @@ const REWORK_URL='https://discord.com/channels/707403015845576735/15802875861094
 const SANITY_RULES={...DEFAULT_RULES,baseEraReduction:0,protectBaseSupply:1,protectCityFlat:1,protectPolicyTech:1};
 const SANITY_DESCRIPTION='Immediate fixes to current VP: remove era decay and protect base supply, automatic flat supply per city, and flat policy supply from tech and city-count penalties. All other current rules are retained.';
 function sanityScenario(id){return makeScenario(id,'Current + Sanity Fixes',SANITY_RULES,SANITY_DESCRIPTION);}
+const PROGRESS_SANITY_NAME='Current + Sanity Fixes + OnlyProgressFlatCitySupply';
+const PROGRESS_SANITY_RULES={...SANITY_RULES,basePerCity:0,aiPerCity:0,progressBoost:1,traditionBoost:0,authorityBoost:0};
+function progressSanityScenario(id){const q=makeScenario(id,PROGRESS_SANITY_NAME,PROGRESS_SANITY_RULES,'Sanity Fixes with automatic flat supply per city removed for all players. Progress alone receives +1 flat supply per city upon completing its first policy tree.');q.color=SCENARIO_COLORS[2];return q;}
 const BOOSTED_DESCRIPTION='Simplified supply plus experimental Tradition, Progress and Authority finisher bonuses. Timing and amounts are editable.';
 function boostedScenario(id){return makeScenario(id,'Simplified + policy boosts',{...SIMPLIFIED_RULES,policyBoosts:1},BOOSTED_DESCRIPTION);}
 const NAVAL_DESCRIPTION='Simplified supply plus independent naval supply, with coastal building transfers and a 60/40 land/naval Great Person allocation.';
 function navalScenario(id){return makeScenario(id,'Simplified + naval split',{...SIMPLIFIED_RULES,navalSplit:1},NAVAL_DESCRIPTION);}
-function seedScenarios(x){x.scenarios=[makeScenario(1,'Current VP',DEFAULT_RULES,'Pinned upstream reference.'),sanityScenario(5),makeScenario(2,'Simplification Rework',SIMPLIFIED_RULES,PROPOSAL_DESCRIPTION,REWORK_URL),navalScenario(4)];x.activeScenarioId=1;x.nextScenarioId=6;x.navalPresetIntroduced=true;x.sanityPresetIntroduced=true;return x;}
-function scenarioLabel(s){const label=anyPolicyBoost(s.rules)?(s.name.toLowerCase().includes('policy boosts')?s.name:s.name+' + '+(Object.keys(POLICY_BOOST_KEYS).every(p=>policyEnabled(s.rules,p))?'policy boosts':Object.keys(POLICY_BOOST_KEYS).filter(p=>policyEnabled(s.rules,p)).join(' / ')+' boost')):(s.name.toLowerCase().includes('policy boosts')?s.name+' (off)':s.name);return s.rules.navalSplit?(label.toLowerCase().includes('naval split')?label:label+' + naval split'):(label.toLowerCase().includes('naval split')?label+' (off)':label);}
+function seedScenarios(x){x.scenarios=[makeScenario(1,'Current VP',DEFAULT_RULES,'Pinned upstream reference.'),sanityScenario(5),makeScenario(2,'Simplification Rework',SIMPLIFIED_RULES,PROPOSAL_DESCRIPTION,REWORK_URL),navalScenario(4),progressSanityScenario(6)];x.activeScenarioId=1;x.nextScenarioId=7;x.navalPresetIntroduced=true;x.sanityPresetIntroduced=true;x.progressSanityPresetIntroduced=true;return x;}
+function scenarioLabel(s){const progressPreset=s.name===PROGRESS_SANITY_NAME&&policyEnabled(s.rules,'Progress')&&!policyEnabled(s.rules,'Tradition')&&!policyEnabled(s.rules,'Authority');const label=progressPreset?s.name:anyPolicyBoost(s.rules)?(s.name.toLowerCase().includes('policy boosts')?s.name:s.name+' + '+(Object.keys(POLICY_BOOST_KEYS).every(p=>policyEnabled(s.rules,p))?'policy boosts':Object.keys(POLICY_BOOST_KEYS).filter(p=>policyEnabled(s.rules,p)).join(' / ')+' boost')):(s.name.toLowerCase().includes('policy boosts')?s.name+' (off)':s.name);return s.rules.navalSplit?(label.toLowerCase().includes('naval split')?label:label+' + naval split'):(label.toLowerCase().includes('naval split')?label+' (off)':label);}
 function currentScenario(x){return x.scenarios.find(s=>s.id===x.activeScenarioId)||x.scenarios[0];}
 function scenarioRules(x,s=currentScenario(x)){return {...(s.id===1?{...DEFAULT_RULES,...policyRules(s.rules),...navalRules(s.rules),...protectionRules(s.rules)}:s.rules),totalTechs:x.rules.totalTechs};}
 function freshProject(){return seedScenarios(initialState());}
@@ -20,7 +23,7 @@ function normalizeScenarios(x){
  if(!x.scenarios){
   const legacy=stripLegacyRuleFields({...DEFAULT_RULES,...x.rules}),different=RULE_FIELDS.some(([k])=>k!=='totalTechs'&&legacy[k]!==DEFAULT_RULES[k]);
   x.rules={...DEFAULT_RULES,totalTechs:legacy.totalTechs};seedScenarios(x);
-  if(different){x.scenarios.push(makeScenario(6,'Imported rules',legacy,'Migrated from v0.1.'));x.activeScenarioId=6;x.nextScenarioId=7;}
+  if(different){x.scenarios.pop();x.progressSanityPresetIntroduced=false;x.scenarios.push(makeScenario(7,'Imported rules',legacy,'Migrated from v0.1.'));x.activeScenarioId=7;x.nextScenarioId=8;}
  }
  if(!Array.isArray(x.scenarios)||x.scenarios.length<1||x.scenarios.length>5||x.scenarios[0].id!==1)throw Error('Invalid scenario count or missing baseline.');
  const ids=new Set();
@@ -63,6 +66,14 @@ function normalizeScenarios(x){
    x.scenarios.splice(policyIndex>=0?policyIndex:simplifiedIndex>=0?simplifiedIndex+1:x.scenarios.length,0,q);
    ids.add(q.id);x.navalPresetIntroduced=true;
   }else if(x.scenarios.some(s=>s.name==='Simplified + naval split'))x.navalPresetIntroduced=true;
+ }
+ if(x.progressSanityPresetIntroduced!==true){
+  if(x.scenarios.some(s=>s.name===PROGRESS_SANITY_NAME))x.progressSanityPresetIntroduced=true;
+  else if(x.scenarios.length<5){
+   const q=progressSanityScenario(Math.max(...ids)+1);
+   q.color=SCENARIO_COLORS.find(c=>!x.scenarios.some(s=>s.color===c))||q.color;
+   x.scenarios.push(q);ids.add(q.id);x.progressSanityPresetIntroduced=true;
+  }
  }
  x.nextScenarioId=Math.max(...ids)+1;if(!ids.has(x.activeScenarioId))x.activeScenarioId=1;return x;
 }

@@ -33,7 +33,7 @@ function renderChart(){
  const series=data.flatMap(({p,results})=>[{p,kind:'main',vals:results.map((a,t)=>value(a,p,t))},...(showPeace?[{p,kind:'peace',vals:results.map(a=>split?a.landBeforeWar:a.beforeWar)}]:[])]);
  drawSupplyChart($('chart'),series,turns);
  if(split)drawSupplyChart($('naval-chart'),data.map(({p,results})=>({p,kind:'main',vals:results.map(a=>a.navalTotal)})),turns);
- $('chart-legend').innerHTML=players.map(p=>`<span><i style="background:${p.color}"></i>${esc(p.name)}</span>`).join('')+(showPeace?'<span>– – Peacetime cap</span>':'');
+ $('chart-legend').innerHTML=data.map(({p,results})=>{const n=snapshot(p,turn).cities.length;return `<span><i style="background:${p.color}"></i><b>${esc(p.name)}</b><small>${n} ${n===1?'city':'cities'}, ${results[turn].pop} pop</small></span>`;}).join('')+(showPeace?'<span>– – Peacetime cap</span>':'');
 }
 function drawSupplyChart(svg,series,turns){
  const w=900,h=310,L=55,R=22,T=34,B=38,iw=w-L-R,ih=h-T-B;

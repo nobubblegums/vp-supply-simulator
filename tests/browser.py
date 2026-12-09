@@ -15,7 +15,16 @@ with sync_playwright() as pw:
     assert page.locator('#development-timeline-section').get_attribute('open') is None
     assert page.locator('#bonus-groups h3').all_text_contents()==['Common buildings','Coastal buildings','Policies','Wonders (one per player)','Faith buildings / beliefs','Unique buildings (optional)']
     assert page.locator('#chart path').count()==3
-    assert page.locator('[data-scenario]').count()==4
+    assert page.locator('[data-scenario]').count()==5
+    assert 'OnlyProgressFlatCitySupply' in page.locator('[data-scenario="6"]').inner_text()
+    assert 'cities' in page.locator('#chart-legend').inner_text()
+    assert 'pop' in page.locator('#chart-legend').inner_text()
+    assert page.locator('#snapshot-fields + .snapshot-chart-options #peace').count()==1
+    page.locator('[data-scenario="6"]').click()
+    assert page.locator('#boost-progress').is_checked()
+    assert not page.locator('#boost-tradition').is_checked()
+    assert not page.locator('#boost-authority').is_checked()
+    page.locator('[data-scenario="1"]').click()
     assert not page.locator('#protect-policy-tech').is_checked()
     assert not page.locator('#protect-trait-tech').is_checked()
     page.locator('[data-scenario="2"]').click()
