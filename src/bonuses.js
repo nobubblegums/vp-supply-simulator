@@ -40,14 +40,22 @@ const BONUS_GROUPS=[
 ];
 const BONUS_CATALOG=Object.fromEntries(BONUS_GROUPS.flatMap(([group,scope,items])=>items.map(item=>[item.id,{...item,group,scope}])));
 function capitalIndex(s){const i=s.cities.findIndex(c=>!c.puppet);return i<0?(s.cities.length?0:-1):i;}
-function resolveBonuses(s){
+const BARRACKS_LINE=new Set(['barracks','armory','academy']);
+function finisherActive(r,g,p,s){return !!(r?.policyBoosts&&g&&p&&s.turn>=finisherTurn(r,g,p.preset));}
+function scenarioBonus(b,r,g,p,s){
+ if(!r?.policyBoosts)return b;
+ if(b.id==='guardhouse')return {...b,rate:r.guardhouseRate};
+ if(p?.preset==='Authority'&&finisherActive(r,g,p,s)&&BARRACKS_LINE.has(b.replaces||b.id))return {...b,flat:(b.flat||0)+r.authorityFinisherFlat};
+ return b;
+}
+function resolveBonuses(s,r,g,p){
  const active=new Set((s.bonuses||[]).filter(id=>Object.hasOwn(BONUS_CATALOG,id)));
  // A replacement may be checked together with its generic building; count only the replacement.
  const replaced=new Set([...active].map(id=>BONUS_CATALOG[id].replaces).filter(Boolean));
  const cap=capitalIndex(s),cities=s.cities.map(()=>({flat:0,rate:0})),details=[];
  let policyFlat=0,policyPop=0;
  for(const id of active){
-  const b=BONUS_CATALOG[id];if(replaced.has(id))continue;
+  const b=scenarioBonus(BONUS_CATALOG[id],r,g,p,s);if(replaced.has(id))continue;
   if(b.scope==='policy'){policyFlat+=b.flat||0;policyPop+=b.rate||0;details.push({id,count:1,flat:b.flat||0,rate:b.rate||0});continue;}
   let count=0,flat=0,pop=0;
   for(let i=0;i<s.cities.length;i++){
@@ -56,7 +64,18 @@ function resolveBonuses(s){
   }
   details.push({id,count,flat,pop});
  }
- return {cities,policyFlat,policyPop,details};
+ const finished=finisherActive(r,g,p,s);
+ let progressFlat=0;
+ if(finished&&p.preset==='Tradition'){
+  policyPop+=r.traditionFinisherRate;
+  details.push({id:'traditionFinisher',name:'Tradition finisher',scope:'policy',count:1,flat:0,rate:r.traditionFinisherRate});
+ }
+ if(finished&&p.preset==='Progress'){
+  progressFlat=r.progressFinisherFlat;
+  for(const c of cities)c.flat+=progressFlat;
+  details.push({id:'progressFinisher',name:'Progress finisher',scope:'city',count:cities.length,flat:progressFlat*cities.length});
+ }
+ return {cities,policyFlat,policyPop,details,progressFlat,finished};
 }
 function v03PresetBonuses(preset,i){
  const ids=[];
@@ -96,9 +115,9 @@ function migrateBonusPlayers(x){
   // These fields no longer participate in simulation, including imported templates.
   for(const s of p.points){delete s.units;delete s.free;}
   if(p.points.every(s=>Array.isArray(s.bonuses))){
-   // Update only stock v0.3/v0.4/v0.4.1 timelines. Edited named schedules remain untouched.
+   // Update only stock v0.3–v0.4.3 timelines. Edited named schedules remain untouched.
    const original=JSON.stringify(canonical(p.points));
-   if(!p.savedPresetId&&['v03','v04','v041'].some(v=>original===JSON.stringify(canonical(makePlayer(p.preset,p.id,x.game,x.rules,false,v).points))))p.points=makePlayer(p.preset,p.id,x.game,x.rules).points;
+   if(!p.savedPresetId&&['v03','v04','v041','v043'].some(v=>original===JSON.stringify(canonical(makePlayer(p.preset,p.id,x.game,x.rules,false,v).points))))p.points=makePlayer(p.preset,p.id,x.game,x.rules).points;
    continue;
   }
   const legacy=makePlayer(p.preset,p.id,x.game,x.rules,true);

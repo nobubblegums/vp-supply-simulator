@@ -10,7 +10,26 @@ const RULE_FIELDS = [
  ['basePerCity','Handicap flat supply per city',0,50],['basePopRate','Handicap population supply (%)',0,200],
  ['aiPerCity','AI bonus flat supply per city',0,50],['aiPopRate','AI bonus population supply (%)',0,200]
 ];
-const DEFAULT_RULES = {totalTechs:82,baseEraReduction:100,flatTechMultiplier:100,popTechMultiplier:100,cityPenalty:5,puppetPercent:30,wearinessCap:34,basePerCity:1,basePopRate:20,aiPerCity:1,aiPopRate:20,baseOffset:0,techStartEra:0,cityPenaltyMode:0,popCityPenaltyBps:0,countAllCities:0,popCityExemptCount:0};
+// Experimental policy overlay, independent of the pinned core supply rules.
+const POLICY_FIELDS=[
+ ['traditionFinisherTurn','Tradition finisher turn',0,400],
+ ['progressFinisherTurn','Progress finisher turn',0,400],
+ ['authorityFinisherTurn','Authority finisher turn',0,400],
+ ['traditionFinisherRate','Tradition: population supply bonus (pp)',0,200],
+ ['guardhouseRate','Royal Guardhouse: capital population bonus (pp)',0,200],
+ ['progressFinisherFlat','Progress: flat supply per city',0,50],
+ ['authorityFinisherFlat','Authority: extra flat per barracks-line building',0,50]
+];
+const DEFAULT_POLICY_RULES={policyBoosts:0,traditionFinisherTurn:105,progressFinisherTurn:105,authorityFinisherTurn:105,traditionFinisherRate:10,guardhouseRate:20,progressFinisherFlat:1,authorityFinisherFlat:1};
+function policyRules(r){return Object.fromEntries(Object.keys(DEFAULT_POLICY_RULES).map(k=>[k,r?.[k]??DEFAULT_POLICY_RULES[k]]));}
+function validatePolicyRules(r){
+ const q=policyRules(r);
+ if(![0,1].includes(q.policyBoosts))throw Error('Invalid policy boosts toggle.');
+ for(const [k,,min,max] of POLICY_FIELDS)if(!Number.isInteger(q[k])||q[k]<min||q[k]>max)throw Error('Invalid policy coefficient: '+k);
+ return q;
+}
+function finisherTurn(r,g,preset){return Math.round((r[preset.toLowerCase()+'FinisherTurn']??105)*g.turns/400);}
+const DEFAULT_RULES = {totalTechs:82,baseEraReduction:100,flatTechMultiplier:100,popTechMultiplier:100,cityPenalty:5,puppetPercent:30,wearinessCap:34,basePerCity:1,basePopRate:20,aiPerCity:1,aiPopRate:20,baseOffset:0,techStartEra:0,cityPenaltyMode:0,popCityPenaltyBps:0,countAllCities:0,popCityExemptCount:0,...DEFAULT_POLICY_RULES};
 // Drop obsolete non-supply settings during import (also for scenario rules).
 function stripLegacyRuleFields(r){
  for(const k of ['wearinessCost','productionPerUnit','growthPerUnit','productionCap','growthCap'])delete r[k];

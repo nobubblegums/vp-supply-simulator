@@ -4,9 +4,12 @@ function signed(v,digits=0){return v===null?'—':(v>0?'+':'')+v.toFixed(digits)
 function formatNum(v,digits=1){return v===null?'—':v.toFixed(digits);}
 function renderScenarios(){
  const s=currentScenario(state),disabled=s.id===1?'disabled':'';
- $('scenario-list').innerHTML=state.scenarios.map(q=>'<div class="scenario-chip '+(q.id===s.id?'selected':'')+'"><button data-scenario="'+q.id+'" aria-label="Select '+esc(q.name)+'"><i style="background:'+q.color+'"></i>'+esc(q.name)+(q.id===1?' · reference':'')+'</button>'+(q.id===1?'':'<button data-remove-scenario="'+q.id+'" title="Remove proposal" aria-label="Remove '+esc(q.name)+'">×</button>')+'</div>').join('');
+ $('scenario-list').innerHTML=state.scenarios.map(q=>'<div class="scenario-chip '+(q.id===s.id?'selected':'')+'"><button data-scenario="'+q.id+'" aria-label="Select '+esc(scenarioLabel(q))+'"><i style="background:'+q.color+'"></i>'+esc(scenarioLabel(q))+(q.id===1?' · reference':'')+'</button>'+(q.id===1?'':'<button data-remove-scenario="'+q.id+'" title="Remove proposal" aria-label="Remove '+esc(q.name)+'">×</button>')+'</div>').join('');
  $('scenario-add').disabled=$('scenario-copy').disabled=state.scenarios.length>=5;
  $('scenario-meta').innerHTML='<label class="field"><span>Scenario name</span><input id="scenario-name" maxlength="100" value="'+esc(s.name)+'" '+disabled+'></label><label class="field"><span>Specification / assumptions</span><textarea id="scenario-description" maxlength="3000" '+disabled+'>'+esc(s.description)+'</textarea></label><label class="field"><span>Proposal URL (optional)</span><input id="scenario-url" maxlength="1000" value="'+esc(s.url)+'" '+disabled+'></label><p class="small muted">Edit coefficients in the within-scenario rules panel.</p>';
+ $('policy-boosts').checked=!!s.rules.policyBoosts;
+ $('policy-fields').innerHTML=POLICY_FIELDS.map(([k,l,min,max])=>number(l,s.rules[k],min,max,'data-policy-rule="'+k+'" '+(s.rules.policyBoosts?'':'disabled'))).join('');
+ $('reference-note').textContent=state.scenarios[0].rules.policyBoosts?'Policy boosts are enabled on the reference. Comparisons now use Current VP + policy boosts as the reference.':'Base VP coefficients remain protected. Policy boosts are an optional overlay on every scenario.';
  $('within-view').hidden=view!=='within';$('comparison-view').hidden=view!=='compare';
  $('view-within').classList.toggle('primary',view==='within');$('view-compare').classList.toggle('primary',view==='compare');
 }
@@ -23,7 +26,7 @@ function renderComparison(){
  const values=data.map(x=>x.players.map((a,i)=>a.map((v,t)=>relativeValue(v[compareMetric],baseline.players[i][t][compareMetric],compareMode))));
  let lo=0,hi=0;for(const a of values)for(const b of a)for(const v of b)if(v!==null){lo=Math.min(lo,v);hi=Math.max(hi,v);}
  const step=Math.max(1,Math.ceil((hi-lo)/25)*5),min=Math.floor(lo/step)*step,max=Math.max(min+step,Math.ceil(hi/step)*step);
- $('compare-legend').innerHTML=data.map(({s})=>'<span><i style="background:'+s.color+'"></i>'+esc(s.name)+'</span>').join('');
+ $('compare-legend').innerHTML=data.map(({s})=>'<span><i style="background:'+s.color+'"></i>'+esc(scenarioLabel(s))+'</span>').join('');
  const w=460,h=195,L=44,R=12,T=16,B=28,x=t=>L+(w-L-R)*t/turns,y=v=>T+(h-T-B)*(1-(v-min)/(max-min));
  $('compare-charts').innerHTML=state.players.map((p,i)=>{
   let svg='';
@@ -35,9 +38,9 @@ function renderComparison(){
   return '<article class="comparison-chart"><b>'+esc(p.name)+'</b><svg data-compare-player="'+p.id+'" viewBox="0 0 '+w+' '+h+'" role="img" aria-label="Scenario comparison for '+esc(p.name)+'">'+svg+'</svg></article>';
  }).join('');
  const reports=data.map(x=>scenarioReport(x.players));
- $('scenario-report').innerHTML='<table><thead><tr><th>Scenario</th><th>Mean supply</th><th>Δ mean</th><th>Endgame mean</th><th>Peak</th><th>Endgame gap</th><th>Mean war loss</th></tr></thead><tbody>'+data.map(({s},j)=>{const r=reports[j];return '<tr><td>'+esc(s.name)+'</td><td>'+formatNum(r.mean)+'</td><td>'+signed(r.mean-reports[0].mean,1)+'</td><td>'+formatNum(r.end)+'</td><td>'+r.peak+'</td><td>'+r.gap+'</td><td>'+formatNum(r.warLoss)+'</td></tr>';}).join('')+'</tbody></table>';
+ $('scenario-report').innerHTML='<table><thead><tr><th>Scenario</th><th>Mean supply</th><th>Δ mean</th><th>Endgame mean</th><th>Peak</th><th>Endgame gap</th><th>Mean war loss</th></tr></thead><tbody>'+data.map(({s},j)=>{const r=reports[j];return '<tr><td>'+esc(scenarioLabel(s))+'</td><td>'+formatNum(r.mean)+'</td><td>'+signed(r.mean-reports[0].mean,1)+'</td><td>'+formatNum(r.end)+'</td><td>'+r.peak+'</td><td>'+r.gap+'</td><td>'+formatNum(r.warLoss)+'</td></tr>';}).join('')+'</tbody></table>';
  if(!data.some(x=>x.s.id===matrixId))matrixId=data[1]?.s.id??1;
- $('matrix-scenario').innerHTML=data.map(({s})=>option(s.id,s.name,matrixId)).join('');
+ $('matrix-scenario').innerHTML=data.map(({s})=>option(s.id,scenarioLabel(s),matrixId)).join('');
  const j=data.findIndex(x=>x.s.id===matrixId),groups=ERAS.map((_,e)=>Array.from({length:turns+1},(_,t)=>t).filter(t=>gameEra(state.game,t)===e));
  const deltas=state.players.map((p,i)=>groups.map(ts=>average(ts.map(t=>data[j].players[i][t].total-baseline.players[i][t].total))));
  const maxAbs=Math.max(1,...deltas.flat().filter(v=>v!==null).map(Math.abs));
@@ -46,11 +49,12 @@ function renderComparison(){
 }
 function exportReport(){
  const data=comparisonData(),quote=x=>'"'+String(x).replace(/"/g,'""')+'"';
- const out=[['scenario','player','turn','global era','supply','baseline supply','difference','tech supply lost','war weariness supply lost','city-derived supply per city'].join(',')];
- for(const d of data)for(let i=0;i<state.players.length;i++)d.players[i].forEach((a,t)=>out.push([quote(d.s.name),quote(state.players[i].name),t,ERAS[gameEra(state.game,t)],a.total,data[0].players[i][t].total,a.total-data[0].players[i][t].total,a.techReduction,a.beforeWar-a.total,a.citySupplyPerCity].join(',')));
+ const out=[['scenario','player','turn','global era','supply','reference supply','difference','tech supply lost','war weariness supply lost','city-derived supply per city'].join(',')];
+ for(const d of data)for(let i=0;i<state.players.length;i++)d.players[i].forEach((a,t)=>out.push([quote(scenarioLabel(d.s)),quote(state.players[i].name),t,ERAS[gameEra(state.game,t)],a.total,data[0].players[i][t].total,a.total-data[0].players[i][t].total,a.techReduction,a.beforeWar-a.total,a.citySupplyPerCity].join(',')));
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out.join('\n')],{type:'text/csv'}));a.download='vp-supply-comparison.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
 function initComparison(){
+ $('policy-boosts').addEventListener('change',e=>{currentScenario(state).rules.policyBoosts=e.target.checked?1:0;refresh();});
  $('view-within').addEventListener('click',()=>{view='within';render();});
  $('view-compare').addEventListener('click',()=>{view='compare';render();});
  $('scenario-add').addEventListener('click',()=>newScenario(false));$('scenario-copy').addEventListener('click',()=>newScenario(true));

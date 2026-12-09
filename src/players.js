@@ -9,8 +9,9 @@ const PRESETS_V041={
 const FOUNDING_TURNS={
  Tradition:[0,26,47,72,94,186],
  Progress:[0,27,42,52,64,74,84,94,103,120,136,149,178,197,240,290],
- Authority:[0,28,40,52,76,98,140,188]
+ Authority:[0,28,40,52,73,91,102,116,128,140,151,174,189,201,245,290]
 };
+const FOUNDING_TURNS_V043={...FOUNDING_TURNS,Authority:[0,28,40,52,76,98,140,188]};
 const PRESETS=Object.fromEntries(Object.entries(PRESETS_V041).map(([name,data])=>[name,{...data,counts:START_TURNS.map(t=>FOUNDING_TURNS[name].filter(v=>v<=t).length)}]));
 const evenGpSupply=v=>Math.floor(v/2)*2;
 const PLAYER_FIELDS=[['traitBase','Trait base supply'],['traitCity','Trait flat per city'],['traitPop','Trait population rate (%)'],['traitPuppet','Trait puppet modifier (pp)'],['handicapBase','Extra handicap base'],['handicapCity','Extra handicap per city'],['handicapPop','Extra handicap population rate (pp)'],['handicapEraFlat','Handicap flat per global era'],['handicapPct','Handicap final modifier (pp)'],['handicapEraPct','Handicap modifier per global era (pp)']];
@@ -18,8 +19,9 @@ const SNAP_FIELDS=[['tech','Technologies known',0,500],['era','Player era',0,7],
 function makePlayer(preset,id,game,rules,legacy=false,schedule='current'){
  const p={id,name:preset,preset,color:COLORS[(id-1)%COLORS.length],ai:false,difficulty:-1,points:[]};
  PLAYER_FIELDS.forEach(([k])=>p[k]=0);
- const current=!legacy&&schedule==='current';
- const table=current?PRESETS:PRESETS_V041;
+ const current=!legacy&&(schedule==='current'||schedule==='v043');
+ const founding=schedule==='v043'?FOUNDING_TURNS_V043:FOUNDING_TURNS;
+ const table=current?Object.fromEntries(Object.entries(PRESETS_V041).map(([name,data])=>[name,{...data,counts:START_TURNS.map(t=>founding[name].filter(v=>v<=t).length)}])):PRESETS_V041;
  const data=table[preset]||table.Tradition;
  for(let i=0;i<9;i++){
   const n=data.counts[i],pop=data.pops[i],cities=[];
@@ -39,7 +41,7 @@ function makePlayer(preset,id,game,rules,legacy=false,schedule='current'){
   // Keep the existing era population, tech and other state anchors; add only city acquisition
   // and synthetic unlock/policy checkpoints. New cities start at one population.
   const scale=t=>Math.round(t/400*game.turns);
-  const arrivals=(FOUNDING_TURNS[preset]||FOUNDING_TURNS.Tradition).map(scale);
+  const arrivals=(founding[preset]||founding.Tradition).map(scale);
   const barracksAt=scale((START_TURNS[0]+START_TURNS[1])/2);
   const policyAt=scale((START_TURNS[1]+START_TURNS[2])/2);
   const anchors=p.points.slice(),anchorPlayer={...p,points:anchors};

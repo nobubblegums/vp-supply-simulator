@@ -2,7 +2,7 @@
 const div=(a,b)=>Math.trunc(a/b), clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function supply(r,g,p,s,globalEra){
  // Named bonuses are resolved once per snapshot; manual values remain additive residuals.
- const named=resolveBonuses(s);
+ const named=resolveBonuses(s,r,g,p);
  s={...s,policyFlat:s.policyFlat+named.policyFlat,policyPop:s.policyPop+named.policyPop,cities:s.cities.map((c,i)=>({...c,flat:c.flat+named.cities[i].flat,rate:c.rate+named.cities[i].rate}))};
  const d=p.difficulty===-1?g.difficulty:p.difficulty;
  const ai=p.ai; const normal=!(ai&&p.difficulty===-1);
@@ -29,7 +29,7 @@ function supply(r,g,p,s,globalEra){
   const adjusted=r.cityPenaltyMode===1?div(c.pop*weight*Math.max(0,rate*100-populationPenaltyBps),10000):pop;
   flat100+=f;pop100+=pop;popAfterCity100+=adjusted;
   if(c.puppet){flatParts.Puppets+=f/100;popParts.Puppets+=pop/100;}
-  else{flatParts.CityCount+=hCity;flatParts.Traits+=p.traitCity;flatParts.Buildings+=s.globalFlat+c.flat;
+  else{flatParts.CityCount+=hCity;flatParts.Traits+=p.traitCity;flatParts.Buildings+=s.globalFlat+c.flat-named.progressFlat;flatParts.Policies+=named.progressFlat;
    popParts.Base+=c.pop*hPop/100;popParts.Traits+=c.pop*p.traitPop/100;popParts.Policies+=c.pop*s.policyPop/100;popParts.Buildings+=c.pop*(s.globalPop+c.rate)/100;}
  }
  const flatGross=Math.max(0,div(flat100,100)),flat=Math.max(0,div(div(flat100,100)*100,flatDiv));

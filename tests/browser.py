@@ -12,6 +12,19 @@ with sync_playwright() as pw:
     page.set_content(html.replace('<body>','<body>'+storage,1))
     assert page.locator('#player-count').inner_text()=='3 / 10'
     assert page.locator('#chart path').count()==3
+    assert page.locator('[data-scenario]').count()==3
+    assert not page.locator('#policy-boosts').is_checked()
+    page.locator('#policy-boosts').check()
+    assert 'Current VP + policy boosts' in page.locator('[data-scenario="1"]').inner_text()
+    page.locator('#policy-boosts').uncheck()
+    page.locator('[data-scenario="3"]').click()
+    assert page.locator('#policy-boosts').is_checked()
+    page.get_by_text('Policy boost coefficients and finisher timing',exact=True).click()
+    page.locator('[data-policy-rule="guardhouseRate"]').fill('22')
+    page.locator('[data-policy-rule="guardhouseRate"]').press('Tab')
+    assert page.locator('[data-policy-rule="guardhouseRate"]').input_value()=='22'
+    page.locator('[data-scenario="1"]').click()
+    assert not page.locator('#policy-boosts').is_checked()
     page.screenshot(path='/mnt/data/vp-supply-preview.png')
     page.locator('#turn-number').fill('200');page.locator('#turn-number').press('Enter')
     assert page.locator('#turn-label').inner_text().startswith('Turn 200')
