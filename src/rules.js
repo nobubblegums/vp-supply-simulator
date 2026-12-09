@@ -5,7 +5,7 @@ const DIFFICULTIES = ['Settler','Chieftain','Warlord','Prince','King','Emperor',
 const RULE_FIELDS = [
  ['totalTechs','Total technologies',1,500],['baseEraReduction','Base era reduction (×100)',0,1000],
  ['flatTechMultiplier','Flat tech divisor multiplier (%)',0,1000],['popTechMultiplier','Population tech divisor multiplier (%)',0,1000],
- ['cityPenalty','Empire-wide city divisor penalty (%)',0,100],['baseOffset','Adjustment to handicap base supply',-50,50],['techStartEra','Tech reduction starts at era',0,7],['cityPenaltyMode','City penalty target',0,1],['popCityPenaltyBps','Population penalty per city (basis points; 50 = 0.5 pp)',0,2000],['countAllCities','Population penalty city count',0,1],['popCityExemptCount','Cities exempt from population penalty count',0,100],['puppetPercent','Puppet supply (%)',0,200],
+ ['cityPenalty','Empire-wide city divisor penalty (%)',0,100],['baseOffset','Additional adjustment to handicap base supply',-50,50],['techStartEra','Tech reduction starts at era',0,7],['cityPenaltyMode','City penalty target',0,1],['popCityPenaltyBps','Population penalty per city (basis points; 50 = 0.5 pp)',0,2000],['countAllCities','Population penalty city count',0,1],['popCityExemptCount','Cities exempt from population penalty count',0,100],['puppetPercent','Puppet supply (%)',0,200],
  ['wearinessCap','Max weariness supply reduction (%)',0,100],
  ['basePerCity','Handicap flat supply per city',0,50],['basePopRate','Handicap population supply (%)',0,200],
  ['aiPerCity','AI bonus flat supply per city',0,50],['aiPopRate','AI bonus population supply (%)',0,200]
@@ -47,7 +47,7 @@ function validateNavalRules(r){
  for(const [k,,min,max] of NAVAL_FIELDS)if(!Number.isInteger(q[k])||q[k]<min||q[k]>max)throw Error('Invalid naval coefficient: '+k);
  return q;
 }
-const DEFAULT_PROTECTION_RULES={protectPolicyTech:0,protectTraitTech:0,protectGuardhouseTech:0,protectTraitPopTech:0,protectBaseSupply:0,protectCityFlat:0};
+const DEFAULT_PROTECTION_RULES={protectPolicyTech:0,protectTraitTech:0,protectGuardhouseTech:0,protectTraitPopTech:0,protectBaseSupply:0,protectCityFlat:0,reduceStartingSupply:0};
 function protectionRules(r,defaultValue=0){
  const q={};
  for(const k of Object.keys(DEFAULT_PROTECTION_RULES)){q[k]=r?.[k]??(['protectPolicyTech','protectTraitTech'].includes(k)?defaultValue:0);if(![0,1].includes(q[k]))throw Error('Invalid technology protection: '+k);}

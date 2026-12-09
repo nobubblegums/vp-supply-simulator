@@ -62,7 +62,8 @@ function renderBreakdown(){
  // Source losses are successive differences at the exact integer calculation stages.
  const sources=[
   ['Base supply',a.base,a.baseGross,'#8fa2b8',[['Era progression',a.baseGross-a.base]]],
-  ['Flat supply',a.flat-a.policyNet,a.flatGross-a.policyGross,'#e9b46b',[['Technology',(a.flatGross-a.policyGross)-(a.flat-a.policyNet)]]],
+  ...(a.cityFlatGross?[['HandicapPerCitySupply',a.cityFlatNet,a.cityFlatGross,'#e9b46b',[['Technology',a.cityFlatGross-a.cityFlatNet]]]]:[]),
+  ['Other flat supply',a.flat-a.policyNet-a.cityFlatNet,a.flatGross-a.policyGross-a.cityFlatGross,'#e9b46b',[['Technology',(a.flatGross-a.policyGross-a.cityFlatGross)-(a.flat-a.policyNet-a.cityFlatNet)]]],
   ...(a.policyGross?[['Policy supply',a.policyNet,a.policyGross,'#91aaff',[['Technology',a.policyGross-a.policyNet]]]]:[]),
   ['Population supply',a.population,a.popGross,'#59c4b8',[['City count',a.popGross-a.popAfterCity],['Technology',a.popAfterCity-a.population]]],
   [a.split?'Great People (land)':'Great People',a.gpLand,a.gpLand,'#c79af1',[]]];
@@ -73,18 +74,20 @@ function renderBreakdown(){
   ['Harbor population supply',a.navalPopulation,a.navalPopulation,'#59c4b8',[]],
   ['Great People (naval)',a.gpNaval,a.gpNaval,'#c79af1',[]]]:[];
  $('sources').innerHTML=(a.split?'<h4>Land sources</h4>':'')+sourceBars(sources,a.subtotal)+(a.split?'<h4>Naval sources</h4>'+sourceBars(navalSources,a.navalTotal):'');
- const otherFlatParts={...a.flatParts,Policies:a.flatParts.Policies-a.policyGross};
+ const otherFlatParts={...a.flatParts,Policies:a.flatParts.Policies-a.policyGross};delete otherFlatParts.CityCount;
  const parts=(o,gross)=>Object.entries(o).map(([k,v])=>row(k,v.toFixed(2))).join('')+row('Integer / clamp adjustment',(gross-Object.values(o).reduce((a,b)=>a+b,0)).toFixed(2));
  const lossRow=(label,loss,context='')=>{const amount=loss>0?(context?'-':'−')+loss:loss<0?'+'+Math.abs(loss):'0';return row(label,context?context+' ( '+amount+' )':amount,loss>0?'negative':'');};
- const flatLoss=(a.flatGross-a.policyGross)-(a.flat-a.policyNet);
+ const otherFlatGross=a.flatGross-a.policyGross-a.cityFlatGross,otherFlatNet=a.flat-a.policyNet-a.cityFlatNet;
+ const flatLoss=otherFlatGross-otherFlatNet;
  const detailSection=(title,body)=>'<section class="detail-section"><h4>'+title+'</h4>'+body+'</section>';
- const baseDetail=detailSection('Base supply',row('Base before era loss',a.baseGross)+lossRow('Player era reduction',a.baseGross-a.base)+(a.protectedBase?row('Base supply exempt from city divisor',a.protectedBase):''));
- const flatDetail=detailSection('Flat sources (before tech)',parts(otherFlatParts,a.flatGross-a.policyGross)+lossRow('Tech divisor',flatLoss,'÷ '+(a.flatDiv/100).toFixed(2))+(a.protectedTraitFlat?row('Trait flat contributions exempt from penalties',a.protectedTraitFlat):'')+(a.protectedCityFlat?row('Automatic city supply exempt from penalties',a.protectedCityFlat):''));
+ const baseDetail=detailSection('Base supply',row('Base before era loss',a.baseGross)+lossRow('Player era reduction',a.baseGross-a.base)+lossRow('City count reduction',a.base-a.baseAfterCity)+(a.protectedBase?row('Base supply exempt from city divisor',a.protectedBase):'')+row('After city divisor',a.baseAfterCity));
+ const cityDetail=detailSection('HandicapPerCitySupply',row('Gross',a.cityFlatGross)+lossRow('Tech divisor',a.cityFlatGross-a.cityFlatNet,'÷ '+(a.flatDiv/100).toFixed(2))+lossRow('City count reduction',a.cityFlatNet-a.cityFlatAfterCity)+(a.protectedCityFlat?row('Exempt from penalties',a.protectedCityFlat):'')+row('After city divisor',a.cityFlatAfterCity));
+ const flatDetail=detailSection('Other flat sources (before tech)',parts(otherFlatParts,otherFlatGross)+lossRow('Tech divisor',flatLoss,'÷ '+(a.flatDiv/100).toFixed(2))+(a.protectedTraitFlat?row('Trait flat contributions exempt from penalties',a.protectedTraitFlat):''));
  const policyDetail=a.policyGross?detailSection('Flat policy supply',row('Gross',a.policyGross)+lossRow('Technology reduction',a.policyGross-a.policyNet)+row('Net',a.policyNet)+(activeRules().protectPolicyTech?row('Penalty protection','On'):'')):'';
  const populationDetail=detailSection('Population sources (before tech)',parts(a.popParts,a.popGross)+row('Population city penalty',a.populationPenaltyBps?'−'+(a.populationPenaltyBps/100).toFixed(2)+' pp ( '+a.popGross+' → '+a.popAfterCity+' )':'None',a.popGross>a.popAfterCity?'negative':'')+lossRow('Tech divisor',a.popAfterCity-a.population,'÷ '+(a.popDiv/100).toFixed(2))+(a.protectedPopulation100?row('Population supply exempt from penalties',(a.protectedPopulation100/100).toFixed(2)):''));
  const gpDetail=detailSection('Great People',row('Great Person supply',a.gpLand));
  const navalDetail=a.split?'<h3 class="detail-pool-heading">Naval supply</h3><div class="detail-grid">'+detailSection('Flat naval sources',row('Starting naval supply',a.navalBase)+row('Coastal cities',a.navalCities)+row('Lighthouse / Seaport',a.navalFlatBuildings))+detailSection('Population and Great People',row('Harbor population supply',a.navalPopulation)+row('Great Person supply',a.gpNaval)+row('Final naval supply',a.navalTotal,'total'))+'</div>':'';
- $('detail').innerHTML=(a.split?'<h3 class="detail-pool-heading">Land supply</h3>':'')+'<div class="detail-grid"><div class="detail-column">'+baseDetail+flatDetail+policyDetail+'</div><div class="detail-column">'+populationDetail+gpDetail+'</div></div>'+navalDetail;
+ $('detail').innerHTML=(a.split?'<h3 class="detail-pool-heading">Land supply</h3>':'')+'<div class="detail-grid"><div class="detail-column">' +baseDetail+cityDetail+flatDetail+policyDetail+'</div><div class="detail-column">'+populationDetail+gpDetail+'</div></div>'+navalDetail;
  $('modifiers').innerHTML=row(a.split?'Land supply subtotal':'Supply subtotal',a.subtotal,'total')+row(`City count ÷${(a.cityDiv/100).toFixed(2)} (${a.effective} effective cities)`,a.afterCity-a.subtotal,a.afterCity<a.subtotal?'negative':'')+(a.cityDiv>100&&a.cityProtected?row('Exempt from city divisor',a.cityProtected):'')+row(`Difficulty ×${(a.difficultyPct/100).toFixed(2)}`,a.landBeforeWar-a.afterCity)+row(`War weariness ×${((100-a.weariness)/100).toFixed(2)}`,a.total-a.beforeWar,a.total<a.beforeWar?'negative':'')+row(a.split?'Final land cap':'Final supply cap',a.split?a.landTotal:a.total,'total')+(a.split?row('Final naval cap',a.navalTotal,'total'):'');
  const added=copy(s);added.cities.push({id:-1,name:'New city',pop:1,flat:0,rate:0,coastal:false,puppet:false,ignore:false});const tech=copy(s);tech.tech++;const citizen=copy(s);if(citizen.cities[0])citizen.cities[0].pop++;
  const calc=x=>supply(activeRules(),state.game,p,x,gameEra(state.game,turn)).total-a.total;const fmt=x=>(x>=0?'+':'')+x;

@@ -1,11 +1,11 @@
 /* One shared pool of player trajectories; rulesets are independent. */
 const SCENARIO_COLORS=['#aeb9ca','#66cfc1','#e9b46b','#c79af1','#ed8496'];
 const PROPOSAL_DESCRIPTION='Remove era decay, reduce starting supply and tech penalties, replace the empire-wide divisor with a population recruitment penalty of 0.5 percentage points per city beyond the first, remove automatic per-city supply. No new policy or naval mechanics. Base and tech coefficients are provisional.';
-const SIMPLIFIED_RULES={...DEFAULT_RULES,baseOffset:-5,baseEraReduction:0,flatTechMultiplier:50,popTechMultiplier:50,basePerCity:0,aiPerCity:0,cityPenaltyMode:1,cityPenalty:0,popCityPenaltyBps:50,popCityExemptCount:1,protectPolicyTech:1,protectTraitTech:1};
+const SIMPLIFIED_RULES={...DEFAULT_RULES,reduceStartingSupply:1,baseEraReduction:0,flatTechMultiplier:50,popTechMultiplier:50,basePerCity:0,aiPerCity:0,cityPenaltyMode:1,cityPenalty:0,popCityPenaltyBps:50,popCityExemptCount:1,protectPolicyTech:1,protectTraitTech:1};
 function makeScenario(id,name,rules,description='',url=''){return {id,name,description,url,rules:{...rules},color:SCENARIO_COLORS[(id-1)%SCENARIO_COLORS.length]};}
 const REWORK_URL='https://discord.com/channels/707403015845576735/1580287586109497506/1580287586109497506';
-const SANITY_RULES={...DEFAULT_RULES,baseEraReduction:0,protectBaseSupply:1,protectCityFlat:1,protectPolicyTech:1};
-const SANITY_DESCRIPTION='Immediate fixes to current VP: remove era decay and protect base supply, automatic flat supply per city, and flat policy supply from tech and city-count penalties. All other current rules are retained.';
+const SANITY_RULES={...DEFAULT_RULES,reduceStartingSupply:1,protectBaseSupply:1,protectCityFlat:1,protectPolicyTech:1};
+const SANITY_DESCRIPTION='Immediate fixes to current VP: reduce starting supply by 5, protect base supply from era decay and the city divisor, and protect HandicapPerCitySupply and flat policy supply from technology and city-count penalties. All other current rules are retained.';
 function sanityScenario(id){return makeScenario(id,'Current + Sanity Fixes',SANITY_RULES,SANITY_DESCRIPTION);}
 const PROGRESS_SANITY_NAME='Current + Sanity Fixes + OnlyProgressFlatCitySupply';
 const PROGRESS_SANITY_RULES={...SANITY_RULES,basePerCity:0,aiPerCity:0,progressBoost:1,traditionBoost:0,authorityBoost:0};
@@ -32,6 +32,15 @@ function normalizeScenarios(x){
   ids.add(s.id);
   if(s.id===1){Object.assign(s,makeScenario(1,'Current VP',{...DEFAULT_RULES,...validatePolicyRules(s.rules),...validateNavalRules(s.rules),...protectionRules(s.rules)},'Pinned upstream reference.'));continue;}
   if(s.name==='Simplified supply'){s.name='Simplification Rework';if(!s.url)s.url=REWORK_URL;}
+  // Migrate old stock coefficients without discarding custom offsets or explicit new choices.
+  if(s.rules.reduceStartingSupply===undefined){
+   if(['Simplification Rework','Simplified + naval split','Simplified + policy boosts'].includes(s.name)&&s.rules.baseOffset===-5){s.rules.baseOffset=0;s.rules.reduceStartingSupply=1;}
+   if(['Current + Sanity Fixes',PROGRESS_SANITY_NAME].includes(s.name)){
+    if(s.rules.baseOffset===0)s.rules.reduceStartingSupply=1;
+    if(s.rules.baseEraReduction===0&&s.rules.protectBaseSupply===1)s.rules.baseEraReduction=DEFAULT_RULES.baseEraReduction;
+    if(s.description.startsWith('Immediate fixes to current VP: remove era decay'))s.description=SANITY_DESCRIPTION;
+   }
+  }
   stripLegacyRuleFields(s.rules);Object.assign(s.rules,validatePolicyRules(s.rules),validateNavalRules(s.rules),protectionRules(s.rules,['Simplification Rework','Simplified + naval split','Simplified + policy boosts'].includes(s.name)?1:0));
   if(s.rules.popCityExemptCount===undefined){
    // Migrate the original named proposal, not unrelated custom rulesets.
