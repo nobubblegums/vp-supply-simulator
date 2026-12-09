@@ -116,9 +116,9 @@ function migrateBonusPlayers(x){
   // These fields no longer participate in simulation, including imported templates.
   for(const s of p.points){delete s.units;delete s.free;}
   if(p.points.every(s=>Array.isArray(s.bonuses))){
-   // Update only stock v0.3–v0.4.3 timelines. Edited named schedules remain untouched.
+   // Update only stock v0.3–v0.6.1 timelines. Edited named schedules remain untouched.
    const original=JSON.stringify(canonical(p.points));
-   if(!p.savedPresetId&&['v03','v04','v041','v043'].some(v=>original===JSON.stringify(canonical(makePlayer(p.preset,p.id,x.game,x.rules,false,v).points))))p.points=makePlayer(p.preset,p.id,x.game,x.rules).points;
+   if(!p.savedPresetId&&['v03','v04','v041','v043','v061'].some(v=>original===JSON.stringify(canonical(makePlayer(p.preset,p.id,x.game,x.rules,false,v).points))))p.points=makePlayer(p.preset,p.id,x.game,x.rules).points;
    continue;
   }
   const legacy=makePlayer(p.preset,p.id,x.game,x.rules,true);

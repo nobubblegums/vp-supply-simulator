@@ -12,7 +12,15 @@ with sync_playwright() as pw:
     page.set_content(html.replace('<body>','<body>'+storage,1))
     assert page.locator('#player-count').inner_text()=='3 / 10'
     assert page.locator('#chart path').count()==3
-    assert page.locator('[data-scenario]').count()==3
+    assert page.locator('[data-scenario]').count()==4
+    assert page.locator('[data-scenario]').nth(2).get_attribute('data-scenario')=='4'
+    page.locator('[data-scenario="4"]').click()
+    assert page.locator('#naval-split').is_checked()
+    assert not page.locator('#policy-boosts').is_checked()
+    page.locator('[data-scenario="1"]').click()
+    page.locator('[data-select="3"]').click()
+    assert page.locator('[data-snapshot="weariness"]').input_value()=='0'
+    page.locator('[data-select="1"]').click()
     assert not page.locator('#policy-boosts').is_checked()
     page.locator('#policy-boosts').check()
     assert 'Current VP + policy boosts' in page.locator('[data-scenario="1"]').inner_text()

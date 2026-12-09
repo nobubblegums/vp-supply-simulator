@@ -19,7 +19,7 @@ const SNAP_FIELDS=[['tech','Technologies known',0,500],['era','Player era',0,7],
 function makePlayer(preset,id,game,rules,legacy=false,schedule='current'){
  const p={id,name:preset,preset,color:COLORS[(id-1)%COLORS.length],ai:false,difficulty:-1,points:[]};
  PLAYER_FIELDS.forEach(([k])=>p[k]=0);
- const current=!legacy&&(schedule==='current'||schedule==='v043');
+ const current=!legacy&&(schedule==='current'||schedule==='v043'||schedule==='v061');
  const founding=schedule==='v043'?FOUNDING_TURNS_V043:FOUNDING_TURNS;
  const table=current?Object.fromEntries(Object.entries(PRESETS_V041).map(([name,data])=>[name,{...data,counts:START_TURNS.map(t=>founding[name].filter(v=>v<=t).length)}])):PRESETS_V041;
  const data=table[preset]||table.Tradition;
@@ -35,7 +35,7 @@ function makePlayer(preset,id,game,rules,legacy=false,schedule='current'){
    const flat=(i>=1&&age>=0?1:0)+(i>=3&&age>=1?1:0)+(i>=5&&age>=1?1:0)+(coast&&i>=1?1:0)+(coast&&i>=3&&age>=1?1:0)+(coast&&i>=5&&age>=1?1:0)+(j%2===0&&i>=3&&age>=1?1:0)+(j===0&&i>=3?3:0);
    cities.push({id:j+1,name:j===0?'Capital':`City ${j+1}`,pop:Math.max(1,cp),flat:legacy?flat:0,rate:0,...(legacy?{}:{coastal:coast}),puppet:preset==='Authority'&&i>=3&&j>=n-2,ignore:false});
   }
-  p.points.push({turn:Math.round(START_TURNS[i]/400*game.turns),era:Math.max(game.startEra,Math.min(i,7)),tech:Math.max(0,Math.round(data.tech[i]/82*rules.totalTechs)),policyFlat:legacy&&preset==='Authority'&&i>=2?5:0,policyPop:0,globalFlat:0,globalPop:0,puppetChange:0,gp:current?evenGpSupply(Math.max(0,i-2)*(preset==='Authority'?2:1)):Math.max(0,i-2)*(preset==='Authority'?2:1),weariness:preset==='Authority'?[0,5,20,35,0,45,10,25,0][i]:0,cities,...(legacy?{}:{bonuses:schedule==='v03'?v03PresetBonuses(preset,i):presetBonuses(preset,Math.max(game.startEra,Math.min(i,7)),false,false,schedule)})});
+  p.points.push({turn:Math.round(START_TURNS[i]/400*game.turns),era:Math.max(game.startEra,Math.min(i,7)),tech:Math.max(0,Math.round(data.tech[i]/82*rules.totalTechs)),policyFlat:legacy&&preset==='Authority'&&i>=2?5:0,policyPop:0,globalFlat:0,globalPop:0,puppetChange:0,gp:current?evenGpSupply(Math.max(0,i-2)*(preset==='Authority'?2:1)):Math.max(0,i-2)*(preset==='Authority'?2:1),weariness:preset==='Authority'&&schedule!=='current'||preset==='Authority'&&legacy?[0,5,20,35,0,45,10,25,0][i]:0,cities,...(legacy?{}:{bonuses:schedule==='v03'?v03PresetBonuses(preset,i):presetBonuses(preset,Math.max(game.startEra,Math.min(i,7)),false,false,schedule)})});
  }
  if(current){
   // Keep the existing era population, tech and other state anchors; add only city acquisition

@@ -5,8 +5,10 @@ const SIMPLIFIED_RULES={...DEFAULT_RULES,baseOffset:-5,baseEraReduction:0,flatTe
 function makeScenario(id,name,rules,description='',url=''){return {id,name,description,url,rules:{...rules},color:SCENARIO_COLORS[(id-1)%SCENARIO_COLORS.length]};}
 const BOOSTED_DESCRIPTION='Simplified supply plus experimental Tradition, Progress and Authority finisher bonuses. Timing and amounts are editable.';
 function boostedScenario(id){return makeScenario(id,'Simplified + policy boosts',{...SIMPLIFIED_RULES,policyBoosts:1},BOOSTED_DESCRIPTION);}
-function seedScenarios(x){x.scenarios=[makeScenario(1,'Current VP',DEFAULT_RULES,'Pinned upstream reference.'),makeScenario(2,'Simplified supply',SIMPLIFIED_RULES,PROPOSAL_DESCRIPTION),boostedScenario(3)];x.activeScenarioId=1;x.nextScenarioId=4;return x;}
-function scenarioLabel(s){const label=s.rules.policyBoosts?(s.name.toLowerCase().includes('policy boosts')?s.name:s.name+' + policy boosts'):(s.name.toLowerCase().includes('policy boosts')?s.name+' (off)':s.name);return label+(s.rules.navalSplit?' + naval split':'');}
+const NAVAL_DESCRIPTION='Simplified supply plus independent naval supply, with coastal building transfers and a 60/40 land/naval Great Person allocation.';
+function navalScenario(id){return makeScenario(id,'Simplified + naval split',{...SIMPLIFIED_RULES,navalSplit:1},NAVAL_DESCRIPTION);}
+function seedScenarios(x){x.scenarios=[makeScenario(1,'Current VP',DEFAULT_RULES,'Pinned upstream reference.'),makeScenario(2,'Simplified supply',SIMPLIFIED_RULES,PROPOSAL_DESCRIPTION),navalScenario(4),boostedScenario(3)];x.activeScenarioId=1;x.nextScenarioId=5;x.navalPresetIntroduced=true;return x;}
+function scenarioLabel(s){const label=s.rules.policyBoosts?(s.name.toLowerCase().includes('policy boosts')?s.name:s.name+' + policy boosts'):(s.name.toLowerCase().includes('policy boosts')?s.name+' (off)':s.name);return s.rules.navalSplit?(label.toLowerCase().includes('naval split')?label:label+' + naval split'):(label.toLowerCase().includes('naval split')?label+' (off)':label);}
 function currentScenario(x){return x.scenarios.find(s=>s.id===x.activeScenarioId)||x.scenarios[0];}
 function scenarioRules(x,s=currentScenario(x)){return {...(s.id===1?{...DEFAULT_RULES,...policyRules(s.rules),...navalRules(s.rules)}:s.rules),totalTechs:x.rules.totalTechs};}
 function freshProject(){return seedScenarios(initialState());}
@@ -15,7 +17,7 @@ function normalizeScenarios(x){
  if(!x.scenarios){
   const legacy=stripLegacyRuleFields({...DEFAULT_RULES,...x.rules}),different=RULE_FIELDS.some(([k])=>k!=='totalTechs'&&legacy[k]!==DEFAULT_RULES[k]);
   x.rules={...DEFAULT_RULES,totalTechs:legacy.totalTechs};seedScenarios(x);
-  if(different){x.scenarios.push(makeScenario(4,'Imported rules',legacy,'Migrated from v0.1.'));x.activeScenarioId=4;x.nextScenarioId=5;}
+  if(different){x.scenarios.push(makeScenario(5,'Imported rules',legacy,'Migrated from v0.1.'));x.activeScenarioId=5;x.nextScenarioId=6;}
  }
  if(!Array.isArray(x.scenarios)||x.scenarios.length<1||x.scenarios.length>5||x.scenarios[0].id!==1)throw Error('Invalid scenario count or missing baseline.');
  const ids=new Set();
@@ -37,6 +39,17 @@ function normalizeScenarios(x){
   const q=boostedScenario(Math.max(...ids)+1);
   q.color=SCENARIO_COLORS.find(c=>!x.scenarios.some(s=>s.color===c))||q.color;
   x.scenarios.push(q);ids.add(q.id);
+ }
+ // Insert the new built-in once without changing existing IDs or overwriting custom scenarios.
+ if(x.navalPresetIntroduced!==true){
+  if(x.scenarios.length<5&&!x.scenarios.some(s=>s.name==='Simplified + naval split')){
+   const q=navalScenario(Math.max(...ids)+1);
+   q.color=SCENARIO_COLORS.find(c=>!x.scenarios.some(s=>s.color===c))||q.color;
+   const policyIndex=x.scenarios.findIndex(s=>s.name==='Simplified + policy boosts');
+   const simplifiedIndex=x.scenarios.findIndex(s=>s.name==='Simplified supply');
+   x.scenarios.splice(policyIndex>=0?policyIndex:simplifiedIndex>=0?simplifiedIndex+1:x.scenarios.length,0,q);
+   ids.add(q.id);x.navalPresetIntroduced=true;
+  }else if(x.scenarios.some(s=>s.name==='Simplified + naval split'))x.navalPresetIntroduced=true;
  }
  x.nextScenarioId=Math.max(...ids)+1;if(!ids.has(x.activeScenarioId))x.activeScenarioId=1;return x;
 }
